@@ -109,7 +109,7 @@ if (root) {
       });
       if (scrollThumb && thumbnails[index]) {
         thumbnails[index].scrollIntoView({
-          behavior: animate ? 'smooth' : 'auto',
+          behavior: animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
           block: 'nearest',
           inline: 'center',
         });
@@ -192,6 +192,6 @@ if (root) {
       true,
     );
 
-    go(0, { animate: false, scrollThumb: false });
+    go(Number(root.dataset.initialIndex) || 0, { animate: false, scrollThumb: false });
   }
 }

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .avatars import clean_avatar_url
-from .content import extract_toc, quote_slug, reading_time
+from .content import RENDER_PIPELINE_VERSION, extract_toc, quote_slug, reading_time, render_markdown
 from .db import now_iso
 from .images import image_payload, rewrite_inline_images, url_to_filename
 from .settings import Settings, load_settings_cached
@@ -185,6 +185,9 @@ def serialize_post(
     item["seo_title"] = data.get("seo_title", "")
     item["seo_description"] = data.get("seo_description", "")
     if detail:
+        if data.get("render_version", 0) < RENDER_PIPELINE_VERSION and "$" in data["content_md"]:
+            data["content_html"] = render_markdown(data["content_md"])
+            data["toc_json"] = None
         # Inline image URLs are still rewritten at read time; the media phase
         # moves this into the write/render pipeline (R4/ADR-10).
         item["content_html"] = (

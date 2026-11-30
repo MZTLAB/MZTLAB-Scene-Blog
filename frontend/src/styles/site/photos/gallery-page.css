@@ -11,6 +11,51 @@
   margin-bottom: clamp(22px, 3vw, 38px);
 }
 
+#gallery-viewer {
+  scroll-margin-top: calc(var(--header-height) + 12px);
+}
+
+.gallery-equipment > summary {
+  padding-block: 9px;
+  font-size: var(--text-11-5);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.gallery-fact.gallery-equipment__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: var(--text-11-5);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.gallery-equipment__row > :last-child {
+  color: var(--ink-soft);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.gallery-equipment__row summary {
+  cursor: pointer;
+}
+
+.gallery-equipment__row ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  max-height: 10rem;
+  overflow-y: auto;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 2px;
+}
+
+.gallery-equipment__row li {
+  max-width: 100%;
+}
+
 .gallery-header h1 {
   font-size: clamp(2rem, 4.6vw, 3.6rem);
   margin-top: 12px;

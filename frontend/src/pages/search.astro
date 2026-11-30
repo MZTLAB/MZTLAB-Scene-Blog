@@ -111,7 +111,7 @@ import '../styles/site/cards/project-card.css';
               </h2>
               <div class="search-photo-grid">
                 {results.photos.map((photo) => (
-                  <a class="search-photo" href={photo.gallery ? photo.gallery.url : photo.url}>
+                  <a class="search-photo" href={photo.gallery ? photo.gallery.url + '?photo=' + photo.id + '#gallery-viewer' : photo.url}>
                     <span class="search-photo__thumb">
                       <SmartImage image={photo.image} src={photo.url} alt={photo.alt} scene="thumb" />
                     </span>
@@ -152,7 +152,7 @@ import '../styles/site/cards/project-card.css';
                       {post.excerpt && <p>{post.excerpt}</p>}
                     </div>
                     <span class="journal-item__aside">
-                      {post.categories?.[0]?.name || '文字'} · {post.reading_time} MIN
+                      {post.categories?.[0]?.name || '文字'}{site.settings.appearance.show_reading_time && <> · {post.reading_time} MIN</>}
                     </span>
                   </a>
                 ))}

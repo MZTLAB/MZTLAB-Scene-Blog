@@ -236,6 +236,40 @@ class CancelTests:
 
 
 class ExecutorTests:
+    def test_legacy_math_without_media(self, client: TestClient) -> None:
+        setup_site(client)
+        source = "## Intro\n\n数学 $x_i$。"
+        created = client.post("/api/admin/posts", headers=admin_headers(), json={
+            "title": "math", "slug": "math", "content_md": source, "status": "published",
+        })
+        assert created.status_code == 201
+        with db() as conn:
+            conn.execute(
+                """UPDATE posts SET content_html = 'old', render_version = 1, toc_json = '[]'
+                   WHERE id = ?""",
+                (created.json()["id"],),
+            )
+        preview = client.post(
+            "/api/admin/preview", headers=admin_headers(), json={"content_md": source}
+        )
+        assert preview.status_code == 200
+        expected = preview.json()["html"]
+        assert 'class="arithmatex"' in expected
+        post = client.get("/api/posts/math").json()
+        assert post["content_html"] == expected
+        assert post["toc"][0]["text"] == "Intro"
+        job_id = jobs.enqueue_job("rerender_content")
+        jobs.run_once()
+        assert _job_row(job_id)["status"] == "done"
+        with db() as conn:
+            row = conn.execute(
+                "SELECT * FROM posts WHERE id = ?", (created.json()["id"],)
+            ).fetchone()
+        assert row["content_html"] == expected
+        assert json.loads(row["toc_json"]) == post["toc"]
+        assert row["content_md"] == created.json()["content_md"]
+        assert row["updated_at"] == post["updated_at"]
+
     def test_prewarm_job_executes_the_image_pipeline(self, monkeypatch: pytest.MonkeyPatch) -> None:
         calls: list[tuple[int, bool]] = []
 

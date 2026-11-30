@@ -177,7 +177,7 @@
 }
 
 @media (max-width: 1080px) {
-  .masthead {
+  .masthead:where(:not(.masthead--minimal, .masthead--image)) {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 32px;
   }
@@ -206,6 +206,7 @@
 
 @media (max-width: 760px) {
   .masthead__caption {
+    font-size: var(--text-11-5);
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;

@@ -6,7 +6,7 @@ import GalleryViewer from '../../components/GalleryViewer.astro';
 import GalleryCard from '../../components/GalleryCard.astro';
 import Icon from '../../components/Icon.astro';
 import { ApiError, getBootstrap } from '../../lib/api';
-import { exifFieldVisible } from '../../lib/photo';
+import { exifFieldVisible, PHOTO_EXIF_LABELS, visibleExifFields } from '../../lib/photo';
 import { formatMonth } from '../../lib/format';
 
 const { slug } = Astro.params;
@@ -25,35 +25,38 @@ const gallery = galleryPayload.item;
 
 const photos = gallery.photos || [];
 const columns = Math.min(4, Math.max(2, Number(site.settings.site.gallery_columns) || 3));
-const first = photos[0];
+const photoId = Astro.url.searchParams.get('photo');
+const selected = photos.findIndex((photo) => String(photo.id) === photoId);
 const locations = Array.from(new Set(photos.map((photo) => photo.location).filter(Boolean)));
-const cameras = Array.from(
-  new Set(photos.filter((photo) => exifFieldVisible(photo, 'camera')).map((photo) => photo.camera).filter(Boolean)),
-);
-const optics = Array.from(
-  new Set(
-    photos
-      .filter((photo) => exifFieldVisible(photo, 'focal_length'))
-      .map((photo) => photo.focal_length)
-      .filter(Boolean),
-  ),
-);
-const apertures = Array.from(
-  new Set(
-    photos
-      .filter((photo) => exifFieldVisible(photo, 'aperture'))
-      .map((photo) => photo.aperture)
-      .filter(Boolean),
-  ),
-);
-const iso = Array.from(
-  new Set(
-    photos
-      .filter((photo) => exifFieldVisible(photo, 'iso'))
-      .map((photo) => photo.iso)
-      .filter(Boolean),
-  ),
-);
+const fields = ['camera', 'lens', 'focal_length', 'aperture', 'iso'] as const;
+const groups = fields.map((field) => ({ field, values: new Set<string>() }));
+for (const photo of photos) {
+  const visible = visibleExifFields(photo);
+  for (const { field, values } of groups) {
+    const value = String(photo[field] ?? '').trim();
+    if (value && visible.has(field)) values.add(value);
+  }
+}
+
+const formats = {
+  camera: null, lens: null,
+  focal_length: /^(\d+(?:\.\d+)?)\s*mm$/i,
+  aperture: /^f\/(\d+(?:\.\d+)?)$/i,
+  iso: /^(\d+)$/,
+};
+const equipment = groups.filter(({ values }) => values.size).map(({ field, values }) => {
+  const entries = Array.from(values, (text) => ({
+    text,
+    number: Number(formats[field]?.exec(text)?.[1]),
+  }));
+  const measured = entries.every((entry) => Number.isFinite(entry.number));
+  if (measured) entries.sort((a, b) => a.number - b.number);
+  return {
+    label: PHOTO_EXIF_LABELS[field],
+    values: entries.map((entry) => entry.text),
+    range: measured ? `${entries[0].text} – ${entries[entries.length - 1].text}` : '',
+  };
+});
 const dates = photos
   .filter((photo) => exifFieldVisible(photo, 'taken_at'))
   .map((photo) => photo.taken_at)
@@ -63,9 +66,7 @@ const range = dates.length
   ? dates[0] === dates[dates.length - 1]
     ? formatMonth(dates[0])
     : `${formatMonth(dates[0])} – ${formatMonth(dates[dates.length - 1])}`
-  : photos.length
-    ? '—'
-    : '';
+  : '';
 const description = gallery.description || site.settings.site.description;
 import '../../styles/site/photos/gallery-page.css';
 import '../../styles/site/ui/empty-state.css';
@@ -87,11 +88,31 @@ import '../../styles/site/ui/section-headings.css';
     </div>
     <div class="gallery-facts">
       <div class="gallery-fact"><span>AUTHOR</span><span>{gallery.author?.name || site.settings.site.site_title}</span></div>
-      <div class="gallery-fact"><span>PERIOD</span><span>{!photos.length ? <Timestamp value={gallery.created_at} style="month" /> : range || '—'}</span></div>
-      <div class="gallery-fact"><span>LOCATION</span><span>{locations.join(' / ') || '—'}</span></div>
-      <div class="gallery-fact"><span>CAMERA</span><span>{cameras.join(' / ') || '—'}</span></div>
-      <div class="gallery-fact"><span>OPTICS</span><span>{optics.join(' / ') || '—'}{apertures.length ? ` · ${apertures.join(' / ')}` : ''}</span></div>
-      <div class="gallery-fact"><span>ISO</span><span>{iso.join(' / ') || '—'}</span></div>
+      {range && <div class="gallery-fact"><span>PERIOD</span><span>{range}</span></div>}
+      {!photos.length && <div class="gallery-fact"><span>PERIOD</span><span><Timestamp value={gallery.created_at} style="month" /></span></div>}
+      {locations.length > 0 && <div class="gallery-fact"><span>LOCATION</span><span>{locations.join(' / ')}</span></div>}
+      {equipment.length > 0 && (
+        <details class="gallery-equipment" open>
+          <summary>拍摄资料</summary>
+          {equipment.map(({ label, values, range }) => (
+            <div class="gallery-fact gallery-equipment__row">
+              <span>{label}</span>
+              {values.length <= 3 ? (
+                <div>{values.join(' · ')}</div>
+              ) : (
+                <details>
+                  <summary aria-label={`${label}，${range ? range + '，' : ''}共 ${values.length} 项`}>
+                    {range && `${range} · `}{values.length} 项
+                  </summary>
+                  <ul tabindex="0" aria-label={`全部${label}`}>
+                    {values.map((value) => <li>{value}</li>)}
+                  </ul>
+                </details>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
     </div>
   </section>
 
@@ -101,20 +122,17 @@ import '../../styles/site/ui/section-headings.css';
         <>
           <div class="gallery-mode-bar">
             <div class="filter-chips" data-gallery-modes>
-              <button class="chip is-active" type="button" data-gallery-mode="viewer">
+              <button class="chip is-active" type="button" data-gallery-mode="viewer" aria-pressed="true">
                 VIEWER
               </button>
-              <button class="chip" type="button" data-gallery-mode="grid">
+              <button class="chip" type="button" data-gallery-mode="grid" aria-pressed="false">
                 GRID
               </button>
             </div>
-            <span class="number-label">
-              {String(photos.length).padStart(2, '0')} FRAMES / ← → / EXIF
-            </span>
           </div>
 
-          <div data-gallery-panel="viewer">
-            <GalleryViewer photos={photos} galleryTitle={gallery.title} />
+          <div id="gallery-viewer" data-gallery-panel="viewer" data-selected-photo={selected >= 0 ? 'true' : undefined}>
+            <GalleryViewer photos={photos} galleryTitle={gallery.title} initialIndex={Math.max(0, selected)} />
           </div>
           <div data-gallery-panel="grid" hidden>
             <PhotoGrid photos={photos} layout="masonry" columns={columns} />
@@ -124,22 +142,7 @@ import '../../styles/site/ui/section-headings.css';
         <div class="empty-state">
           <span class="empty-mark">[ ]</span>
           <h2>空相册</h2>
-          <p>从媒体库添加照片。</p>
-        </div>
-      )
-    }
-
-    {
-      first && (
-        <div class="gallery-facts" style="margin-top:32px;max-width:520px">
-          <div class="gallery-fact">
-            <span>Frames</span>
-            <span>{gallery.photo_count}</span>
-          </div>
-          <div class="gallery-fact">
-            <span>No.</span>
-            <span>#{String(gallery.id).padStart(3, '0')}</span>
-          </div>
+          <p>这个相册还没有公开照片。</p>
         </div>
       )
     }
@@ -173,16 +176,27 @@ import '../../styles/site/ui/section-headings.css';
   }
 
   <script>
+    const equipment = document.querySelector<HTMLDetailsElement>('.gallery-equipment');
+    if (equipment) {
+      const narrow = window.matchMedia('(max-width: 760px)');
+      const setEquipment = () => { equipment.open = !narrow.matches; };
+      setEquipment();
+      narrow.addEventListener('change', setEquipment);
+    }
+
     const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-mode]'));
     const modePanels = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery-panel]'));
-    const applyMode = (mode: string) => {
+    const applyMode = (mode: string, remember = true) => {
       const next = mode === 'grid' ? 'grid' : 'viewer';
       modePanels.forEach((panel) => {
         panel.hidden = panel.dataset.galleryPanel !== next;
       });
       modeButtons.forEach((button) => {
-        button.classList.toggle('is-active', button.dataset.galleryMode === next);
+        const active = button.dataset.galleryMode === next;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
       });
+      if (!remember) return;
       try {
         localStorage.setItem('scene-gallery-mode', next);
       } catch {
@@ -194,7 +208,7 @@ import '../../styles/site/ui/section-headings.css';
     });
     try {
       const saved = localStorage.getItem('scene-gallery-mode');
-      if (saved === 'grid' || saved === 'viewer') applyMode(saved);
+      if (!document.querySelector('[data-selected-photo]') && saved === 'grid') applyMode(saved, false);
     } catch {
       // Keep the server-rendered default (viewer).
     }

@@ -40,9 +40,9 @@ import '../styles/site/ui/empty-state.css';
         <div class="empty-state">
           <span class="empty-mark">[ ]</span>
           <h2>{copy('photos_empty_title', '还没有相册')}</h2>
-          <p>{copy('photos_empty_text', '新建相册，再从媒体库选照片。')}</p>
-          <a class="btn" href="/admin/galleries" style="margin-top: 18px">
-            {copy('photos_empty_cta', '管理相册')} <Icon name="arrowRight" size={14} />
+          <p>{copy('photos_empty_text', '这里还没有公开的相册。')}</p>
+          <a class="btn" href="/" style="margin-top: 18px">
+            {copy('photos_empty_cta', '返回首页')} <Icon name="arrowRight" size={14} />
           </a>
         </div>
       )

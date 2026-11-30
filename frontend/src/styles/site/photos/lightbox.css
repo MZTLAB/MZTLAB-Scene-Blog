@@ -130,8 +130,18 @@
   height: 36px;
 }
 
+@keyframes lightbox-in-next {
+  from { transform: translateX(4px); }
+  to { transform: translateX(0); }
+}
+
+@keyframes lightbox-in-prev {
+  from { transform: translateX(-4px); }
+  to { transform: translateX(0); }
+}
+
 .lightbox__image.is-entering {
-  animation: lightbox-in-next 0.36s var(--ease);
+  animation: lightbox-in-next 0.2s var(--ease);
 }
 
 .lightbox__image[data-direction="prev"].is-entering {

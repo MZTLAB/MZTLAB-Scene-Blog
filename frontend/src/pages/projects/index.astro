@@ -34,8 +34,6 @@ import '../../styles/site/ui/empty-state.css';
     <div class="page-hero__meta">
       <span>{two(projects.length)} PROJECTS</span>
       {kindMeta.map((item) => (<><span>/</span><span>{item}</span></>))}
-      <span>/</span>
-      <span>TEXT INTROS ONLY</span>
     </div>
   </section>
 
@@ -51,9 +49,9 @@ import '../../styles/site/ui/empty-state.css';
         <div class="empty-state">
           <span class="empty-mark">[ ]</span>
           <h2>{copy('projects_empty_title', '还没有项目')}</h2>
-          <p>{copy('projects_empty_text', '新建一个项目，写下它解决的问题。')}</p>
-          <a class="btn" href="/admin/projects" style="margin-top: 18px">
-            {copy('projects_empty_cta', '管理项目')} <Icon name="arrowRight" size={14} />
+          <p>{copy('projects_empty_text', '这里还没有公开的项目。')}</p>
+          <a class="btn" href="/" style="margin-top: 18px">
+            {copy('projects_empty_cta', '返回首页')} <Icon name="arrowRight" size={14} />
           </a>
         </div>
       )

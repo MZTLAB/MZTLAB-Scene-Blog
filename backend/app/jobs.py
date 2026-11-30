@@ -29,7 +29,7 @@ Job kinds:
 ``prewarm``        generate one image's artifact set (payload ``media_id``)
 ``reencode``       force-regenerate a scope (media / gallery / all images),
                    then enqueue one ``rerender_content``
-``rerender_content`` re-render published posts whose Markdown references media
+``rerender_content`` refresh published media references and outdated math markup
 ``gc_derivatives`` delete derivative rows/objects no longer referenced
 ``storage_sync``   force-upload local originals/derivatives to the bucket
 ``export``         reserved: executor lands in a later phase (job completes with
@@ -408,23 +408,17 @@ def _handle_reencode(job: dict[str, Any], payload: dict[str, Any]) -> dict[str, 
 def _handle_rerender_content(
     job: dict[str, Any], payload: dict[str, Any]
 ) -> dict[str, Any]:
-    from .content import render_markdown
+    from .content import RENDER_PIPELINE_VERSION, extract_toc, render_markdown
     from .images import rewrite_inline_images
-
-    render_version: int | None = None
-    try:
-        from .services.content_admin import RENDER_PIPELINE_VERSION as _pipeline_version
-
-        render_version = int(_pipeline_version)
-    except ImportError:  # pragma: no cover - keeps the job usable if moved
-        render_version = None
 
     job_id = int(job["id"])
     with db() as conn:
         rows = conn.execute(
-            """SELECT id, content_md FROM posts
-               WHERE status = 'published' AND content_md LIKE '%/media/%'
-               ORDER BY id"""
+            """SELECT id FROM posts
+               WHERE (status = 'published' AND content_md LIKE '%/media/%')
+                  OR (render_version < ? AND instr(content_md, '$') > 0)
+               ORDER BY id""",
+            (RENDER_PIPELINE_VERSION,),
         ).fetchall()
     post_ids = [int(row["id"]) for row in rows]
     updated = 0
@@ -437,19 +431,19 @@ def _handle_rerender_content(
             if row is None:
                 continue
             html = rewrite_inline_images(render_markdown(str(row["content_md"] or "")), conn)
-            if render_version is not None:
-                conn.execute(
-                    """UPDATE posts SET content_html = ?, render_version = ?,
-                           updated_at = ?
-                       WHERE id = ?""",
-                    (html, render_version, now_iso(), post_id),
-                )
-            else:
-                conn.execute(
-                    "UPDATE posts SET content_html = ?, updated_at = ? WHERE id = ?",
-                    (html, now_iso(), post_id),
-                )
-        updated += 1
+            changed = conn.execute(
+                """UPDATE posts SET content_html = ?, render_version = ?, toc_json = ?,
+                          updated_at = CASE
+                              WHEN status = 'published' AND content_md LIKE '%/media/%' THEN ?
+                              ELSE updated_at END
+                   WHERE id = ? AND content_md = ?""",
+                (
+                    html, RENDER_PIPELINE_VERSION,
+                    json.dumps(extract_toc(html), ensure_ascii=False),
+                    now_iso(), post_id, row["content_md"],
+                ),
+            )
+            updated += changed.rowcount
         set_progress(job_id, int(index * 100 / len(post_ids)))
     return {"posts": len(post_ids), "updated": updated}
 

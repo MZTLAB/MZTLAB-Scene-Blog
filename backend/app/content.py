@@ -14,6 +14,14 @@ from urllib.parse import quote
 import bleach
 import markdown
 from markdown.extensions.toc import slugify_unicode
+from pymdownx.arithmatex import (
+    RE_SMART_DOLLAR_INLINE,
+    ArithmatexExtension,
+    InlineArithmatexPattern,
+)
+
+# Earlier rows used renderer 1 or the schema default 8.
+RENDER_PIPELINE_VERSION = 9
 
 ALLOWED_TAGS = {
     "a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col",
@@ -137,11 +145,25 @@ def expand_audio_blocks(text: str) -> str:
     return _AUDIO_FENCE_RE.sub(replace, text)
 
 
+class _MathExtension(ArithmatexExtension):
+    def extendMarkdown(self, md: markdown.Markdown) -> None:
+        super().extendMarkdown(md)
+        # A dollar immediately before a digit cannot close math ($5–$10).
+        inline = InlineArithmatexPattern(RE_SMART_DOLLAR_INLINE + r"(?![0-9])", self.getConfigs())
+        md.inlinePatterns.register(inline, "arithmatex-inline", 189.9)
+
+
 def render_markdown(text: str) -> str:
     """Render Markdown and strip anything that could execute in a browser."""
     if not text:
         return ""
-    md = markdown.Markdown(extensions=MD_EXTENSIONS, extension_configs=MD_CONFIG)
+    extensions = list(MD_EXTENSIONS)
+    if "$" in text:
+        extensions.append(_MathExtension(
+            generic=True, inline_syntax=["dollar"], block_syntax=["dollar"],
+            tex_inline_wrap=["", ""], tex_block_wrap=["", ""],
+        ))
+    md = markdown.Markdown(extensions=extensions, extension_configs=MD_CONFIG)
     raw = md.convert(expand_audio_blocks(text))
     cleaned = bleach.clean(
         raw,

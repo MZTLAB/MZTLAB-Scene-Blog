@@ -69,8 +69,6 @@ import '../../styles/audio-player.css';
       <span class="eyebrow">
         <span class="dot"></span>
         {post.categories?.[0]?.name || '书写'}
-        <span style="opacity: .45">/</span>
-        {post.reading_time} MIN READ
       </span>
       <h1>{post.title}</h1>
       {post.excerpt && <p class="article-deck">{post.excerpt}</p>}
@@ -94,6 +92,16 @@ import '../../styles/audio-player.css';
 
     <div class="article-wrap">
       <div class="article-main">
+        {post.toc.length > 1 && (
+          <details class="toc toc-mobile">
+            <summary>本文目录 · {String(post.toc.length).padStart(2, '0')}</summary>
+            <nav aria-label="本文目录">
+              {post.toc.map((item) => (
+                <a href={'#' + item.id} data-level={item.level}>{item.text}</a>
+              ))}
+            </nav>
+          </details>
+        )}
         {
           post.cover_image && (
             <div class="article-cover">

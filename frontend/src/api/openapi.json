@@ -2682,13 +2682,13 @@
             "type": "string"
           },
           "home_empty_cta": {
-            "default": "进入后台",
+            "default": "订阅 RSS",
             "maxLength": 500,
             "title": "Home Empty Cta",
             "type": "string"
           },
           "home_empty_text": {
-            "default": "上传照片、建立相册，或写一篇文章。",
+            "default": "作品将在这里陆续发布。",
             "maxLength": 500,
             "title": "Home Empty Text",
             "type": "string"
@@ -2730,13 +2730,13 @@
             "type": "string"
           },
           "photos_empty_cta": {
-            "default": "管理相册",
+            "default": "返回首页",
             "maxLength": 500,
             "title": "Photos Empty Cta",
             "type": "string"
           },
           "photos_empty_text": {
-            "default": "新建相册，再从媒体库选照片。",
+            "default": "这里还没有公开的相册。",
             "maxLength": 500,
             "title": "Photos Empty Text",
             "type": "string"
@@ -2814,13 +2814,13 @@
             "type": "string"
           },
           "projects_empty_cta": {
-            "default": "管理项目",
+            "default": "返回首页",
             "maxLength": 500,
             "title": "Projects Empty Cta",
             "type": "string"
           },
           "projects_empty_text": {
-            "default": "新建一个项目，记录它产生的过程。",
+            "default": "这里还没有公开的项目。",
             "maxLength": 500,
             "title": "Projects Empty Text",
             "type": "string"
@@ -2940,13 +2940,13 @@
             "type": "string"
           },
           "texts_empty_cta": {
-            "default": "写文章",
+            "default": "返回首页",
             "maxLength": 500,
             "title": "Texts Empty Cta",
             "type": "string"
           },
           "texts_empty_text": {
-            "default": "写下一篇文章，让时间有迹可循。",
+            "default": "这里还没有公开的文章。",
             "maxLength": 500,
             "title": "Texts Empty Text",
             "type": "string"
@@ -10960,7 +10960,7 @@
   },
   "info": {
     "title": "MZTLAB API",
-    "version": "3.1.1"
+    "version": "3.2.0"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -25,6 +25,7 @@ import sqlite3
 from typing import Any
 
 from ..content import (
+    RENDER_PIPELINE_VERSION,
     extract_toc,
     make_excerpt,
     normalize_iso_datetime,
@@ -36,10 +37,6 @@ from ..db import now_iso
 from ..errors import ApiError
 from ..permissions import can
 from ..schemas import PageIn, PagePatch, PostIn, PostPatch, ProjectIn, ProjectPatch
-
-# Version recorded on every rendered `posts.render_version`. Bump it when the
-# Markdown pipeline changes; a background job can then re-render old rows.
-RENDER_PIPELINE_VERSION = 1
 
 # Slugs that would collide with built-in frontend routes. Only `type='page'`
 # public paths are top level, so only pages need to avoid them.

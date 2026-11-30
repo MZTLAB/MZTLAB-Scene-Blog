@@ -105,7 +105,7 @@ import '../styles/site/ui/empty-state.css';
                 </a>
               ))
             ) : (
-              <p class="pillar__empty">{copy('photos_empty_text', '新建相册，再从媒体库选照片。')}</p>
+              <p class="pillar__empty">{copy('photos_empty_text', '这里还没有公开的相册。')}</p>
             )}
           </div>
 
@@ -132,7 +132,7 @@ import '../styles/site/ui/empty-state.css';
                 <ProjectCard project={project} index={index} compact />
               ))
             ) : (
-              <p class="pillar__empty">{copy('projects_empty_text', '新建一个项目，写下它解决的问题。')}</p>
+              <p class="pillar__empty">{copy('projects_empty_text', '这里还没有公开的项目。')}</p>
             )}
           </div>
 
@@ -160,12 +160,12 @@ import '../styles/site/ui/empty-state.css';
                   <span class="pillar__text-index">{String(index + 1).padStart(2, '0')}</span>
                   <span class="pillar__meta">
                     <strong>{post.title}</strong>
-                    <span><Timestamp value={post.published_at} style="short" /> {post.reading_time ? `· ${post.reading_time} MIN` : ''}</span>
+                    <span><Timestamp value={post.published_at} style="short" /> {appearance.show_reading_time && post.reading_time ? `· ${post.reading_time} MIN` : ''}</span>
                   </span>
                 </a>
               ))
             ) : (
-              <p class="pillar__empty">{copy('texts_empty_text', '写下一篇文章，让时间有迹可循。')}</p>
+              <p class="pillar__empty">{copy('texts_empty_text', '这里还没有公开的文章。')}</p>
             )}
           </div>
 
@@ -183,9 +183,9 @@ import '../styles/site/ui/empty-state.css';
     <section class="container empty-state">
       <span class="empty-mark">[ ]</span>
       <h2>{copy('home_empty_title', '空场景')}</h2>
-      <p>{copy('home_empty_text', '上传照片、建立相册，或写一篇文章。')}</p>
-      <a class="btn" href="/admin" style="margin-top: 18px">
-        {copy('home_empty_cta', '进入后台')} <Icon name="arrowRight" size={14} />
+      <p>{copy('home_empty_text', '作品将在这里陆续发布。')}</p>
+      <a class="btn" href="/rss.xml" style="margin-top: 18px">
+        {copy('home_empty_cta', '订阅 RSS')} <Icon name="arrowRight" size={14} />
       </a>
     </section>
   )}

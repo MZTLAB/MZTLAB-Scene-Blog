@@ -2,6 +2,7 @@ fastapi==0.143.3
 uvicorn[standard]==0.54.0
 python-multipart==0.0.20
 markdown==3.9
+pymdown-extensions==10.16.1
 bleach==6.3.0
 Pygments==2.19.2
 Pillow==11.3.0

@@ -2367,12 +2367,12 @@ export interface components {
             hero_secondary_url: string;
             /**
              * Home Empty Cta
-             * @default 进入后台
+             * @default 订阅 RSS
              */
             home_empty_cta: string;
             /**
              * Home Empty Text
-             * @default 上传照片、建立相册，或写一篇文章。
+             * @default 作品将在这里陆续发布。
              */
             home_empty_text: string;
             /**
@@ -2407,12 +2407,12 @@ export interface components {
             notfound_title: string;
             /**
              * Photos Empty Cta
-             * @default 管理相册
+             * @default 返回首页
              */
             photos_empty_cta: string;
             /**
              * Photos Empty Text
-             * @default 新建相册，再从媒体库选照片。
+             * @default 这里还没有公开的相册。
              */
             photos_empty_text: string;
             /**
@@ -2477,12 +2477,12 @@ export interface components {
             project_year: string;
             /**
              * Projects Empty Cta
-             * @default 管理项目
+             * @default 返回首页
              */
             projects_empty_cta: string;
             /**
              * Projects Empty Text
-             * @default 新建一个项目，记录它产生的过程。
+             * @default 这里还没有公开的项目。
              */
             projects_empty_text: string;
             /**
@@ -2582,12 +2582,12 @@ export interface components {
             stat_texts: string;
             /**
              * Texts Empty Cta
-             * @default 写文章
+             * @default 返回首页
              */
             texts_empty_cta: string;
             /**
              * Texts Empty Text
-             * @default 写下一篇文章，让时间有迹可循。
+             * @default 这里还没有公开的文章。
              */
             texts_empty_text: string;
             /**

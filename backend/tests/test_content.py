@@ -21,6 +21,20 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn('href="https://example.com"', html)
         self.assertIn('class="highlight"', html)
 
+    def test_math_survives_markdown_and_sanitizing(self) -> None:
+        source = r"\begin{matrix}a_1 & b \\ c & d\end{matrix}"
+        result = render_markdown("正文 $a_i < b$。\n\n$$\n" + source + "\n$$")
+        self.assertIn('<span class="arithmatex">a_i &lt; b</span>', result)
+        self.assertIn('<div class="arithmatex">\n' + source.replace("&", "&amp;") + "\n</div>", result)
+
+    def test_math_leaves_code_money_and_escaped_dollars_literal(self) -> None:
+        text = r"价格 $5–$10，示例 `$x$`，字面量 \$x\$。" + "\n\n~~~text\n$$\nx\n$$\n~~~"
+        result = render_markdown(text)
+        self.assertNotIn("arithmatex", result)
+        self.assertIn("$5–$10", result)
+        self.assertIn("<code>$x$</code>", result)
+        self.assertIn("字面量 $x$。", result)
+
     def test_strips_script_and_event_handlers(self) -> None:
         html = render_markdown(
             '<script>alert(1)</script>\n\n'

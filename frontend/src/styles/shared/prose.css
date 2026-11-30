@@ -12,6 +12,11 @@
   margin-top: 1.15em;
 }
 
+.prose div.arithmatex {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .prose h2 {
   font-size: clamp(1.35rem, 2.2vw, 1.7rem);
   margin-top: 2.2em;
@@ -158,6 +163,67 @@
 
 .prose figure {
   margin: 1.8em 0;
+}
+
+.prose-viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.prose-viewer__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  background: var(--bg-sunken);
+}
+
+.prose-viewer__stage.is-zoomed {
+  cursor: grab;
+  touch-action: none;
+}
+
+.prose .prose-viewer__stage img {
+  width: auto;
+  max-width: 100%;
+  max-height: 72vh;
+  margin: 0;
+}
+
+.prose-viewer__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: var(--text-13);
+}
+
+.prose-viewer__controls button {
+  padding: 6px 10px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.prose-viewer__controls button:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.prose-viewer:fullscreen .prose-viewer__stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.prose .prose-viewer:fullscreen img {
+  max-height: calc(100dvh - 3rem);
 }
 
 .prose figcaption {

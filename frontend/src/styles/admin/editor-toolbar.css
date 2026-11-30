@@ -74,6 +74,15 @@
   background: var(--bg-sunken);
 }
 
+.editor-toolbar select {
+  height: 30px;
+  border: 0;
+  background: var(--bg-elevated);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-11-5);
+}
+
 .editor-toolbar svg {
   width: 15px;
   height: 15px;

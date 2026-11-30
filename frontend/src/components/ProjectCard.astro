@@ -1,5 +1,6 @@
 ---
 import type { PostSummary } from '../types';
+import SmartImage from './SmartImage.astro';
 import Timestamp from './Timestamp.astro';
 
 interface Props {
@@ -17,10 +18,16 @@ const label = `P${String(index + 1).padStart(2, '0')}`;
 import '../styles/site/cards/project-card.css';
 ---
 <a class:list={['project-card', compact && 'project-card--compact']} href={project.url}>
-  <span class="project-card__plate" aria-hidden="true">
-    <span class="project-card__plate-code">{label}</span>
-    <span class="project-card__plate-year">{year || <Timestamp value={project.published_at} style="year" />}</span>
-  </span>
+  {project.cover_image ? (
+    <span class="project-card__cover">
+      <SmartImage image={project.cover} src={project.cover_image} scene="thumb" alt="" />
+    </span>
+  ) : (
+    <span class="project-card__plate" aria-hidden="true">
+      <span class="project-card__plate-code">{label}</span>
+      <span class="project-card__plate-year">{year || <Timestamp value={project.published_at} style="year" />}</span>
+    </span>
+  )}
   <span class="project-card__body">
     <span class="project-card__topline">
       {kindLabel && <span class="project-card__kind">{kindLabel}</span>}
@@ -29,10 +36,9 @@ import '../styles/site/cards/project-card.css';
     </span>
     <strong class="project-card__title">{project.title}</strong>
     {!compact && project.excerpt && <span class="project-card__desc">{project.excerpt}</span>}
-    {!compact && (client || project.project_url) && (
+    {!compact && client && (
       <span class="project-card__foot">
-        {client && <span>{client}</span>}
-        {project.project_url && <span>LINK ↗</span>}
+        <span>{client}</span>
       </span>
     )}
   </span>

@@ -108,6 +108,22 @@
   font-size: var(--text-10);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .pillar__foot .text-link svg {
+    transition: transform 0.16s var(--ease);
+  }
+
+  .pillar__foot .text-link:focus-visible svg {
+    transform: translateX(2px);
+  }
+
+  @media (hover: hover) {
+    .pillar__foot .text-link:hover svg {
+      transform: translateX(2px);
+    }
+  }
+}
+
 .pillar__empty {
   padding: 22px 0;
   color: var(--ink-faint);
@@ -259,6 +275,10 @@
 }
 
 @media (max-width: 760px) {
+  .pillar__meta span {
+    font-size: var(--text-11-5);
+  }
+
   .pillar__photo {
     grid-template-columns: 96px minmax(0, 1fr);
   }

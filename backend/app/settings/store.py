@@ -144,6 +144,40 @@ def seed_default_settings(conn: sqlite3.Connection) -> None:
             (group, json.dumps(documents[group], ensure_ascii=False), now),
         )
 
+    # Default documents are materialized at setup. Update only stock copy once,
+    # keeping subsequent edits and custom menus intact.
+    upgraded = conn.execute(
+        "INSERT OR IGNORE INTO schema_meta(key, value) VALUES ('visitor_copy_v1', '1')"
+    )
+    if not upgraded.rowcount:
+        return
+    previous = {
+        "home_empty_text": "上传照片、建立相册，或写一篇文章。",
+        "home_empty_cta": "进入后台",
+        "photos_empty_text": "新建相册，再从媒体库选照片。",
+        "photos_empty_cta": "管理相册",
+        "projects_empty_text": "新建一个项目，记录它产生的过程。",
+        "projects_empty_cta": "管理项目",
+        "texts_empty_text": "写下一篇文章，让时间有迹可循。",
+        "texts_empty_cta": "写文章",
+    }
+    copy = _read_group(conn, "copy")
+    changes = {k: _DEFAULT_DOCS["copy"][k] for k, v in previous.items() if copy.get(k) == v}
+    if changes:
+        conn.execute(
+            "UPDATE settings SET data = ?, updated_at = ? WHERE \"group\" = 'copy'",
+            (json.dumps({**copy, **changes}, ensure_ascii=False), now),
+        )
+    site = _read_group(conn, "site")
+    nav = _DEFAULT_DOCS["site"]["nav"]
+    old_nav = [{**item, "label": "文章"} if item["url"] == "/archive" else item for item in nav]
+    if site.get("nav") == old_nav:
+        site["nav"] = nav
+        conn.execute(
+            "UPDATE settings SET data = ?, updated_at = ? WHERE \"group\" = 'site'",
+            (json.dumps(site, ensure_ascii=False), now),
+        )
+
 
 def save_settings_patch(patch: SettingsPatch) -> Settings:
     provided = patch.provided()

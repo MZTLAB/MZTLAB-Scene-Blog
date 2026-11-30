@@ -94,7 +94,7 @@ class SiteSettings(StripModel):
             NavLink(label="首页", url="/"),
             NavLink(label="影像", url="/photos"),
             NavLink(label="项目", url="/projects"),
-            NavLink(label="文章", url="/archive"),
+            NavLink(label="文字", url="/archive"),
             NavLink(label="关于", url="/about"),
         ]
     )
@@ -223,9 +223,9 @@ class CopySettings(StripModel):
     stat_texts: str = Field(default="TEXTS", max_length=500)
     home_empty_title: str = Field(default="空场景", max_length=500)
     home_empty_text: str = Field(
-        default="上传照片、建立相册，或写一篇文章。", max_length=500
+        default="作品将在这里陆续发布。", max_length=500
     )
-    home_empty_cta: str = Field(default="进入后台", max_length=500)
+    home_empty_cta: str = Field(default="订阅 RSS", max_length=500)
     cta_title: str = Field(default="保持联系。", max_length=500)
     cta_text: str = Field(
         default="订阅 RSS，或者先从场景里挑一个入口。", max_length=500
@@ -235,15 +235,15 @@ class CopySettings(StripModel):
     photos_eyebrow: str = Field(default="// PHOTOS", max_length=500)
     photos_empty_title: str = Field(default="还没有相册", max_length=500)
     photos_empty_text: str = Field(
-        default="新建相册，再从媒体库选照片。", max_length=500
+        default="这里还没有公开的相册。", max_length=500
     )
-    photos_empty_cta: str = Field(default="管理相册", max_length=500)
+    photos_empty_cta: str = Field(default="返回首页", max_length=500)
     projects_eyebrow: str = Field(default="// PROJECTS", max_length=500)
     projects_empty_title: str = Field(default="还没有项目", max_length=500)
     projects_empty_text: str = Field(
-        default="新建一个项目，记录它产生的过程。", max_length=500
+        default="这里还没有公开的项目。", max_length=500
     )
-    projects_empty_cta: str = Field(default="管理项目", max_length=500)
+    projects_empty_cta: str = Field(default="返回首页", max_length=500)
     project_year: str = Field(default="年份", max_length=500)
     project_role: str = Field(default="角色", max_length=500)
     project_client: str = Field(default="上下文", max_length=500)
@@ -255,9 +255,9 @@ class CopySettings(StripModel):
     texts_eyebrow: str = Field(default="// TEXT_ARCHIVE", max_length=500)
     texts_empty_title: str = Field(default="还没有文章", max_length=500)
     texts_empty_text: str = Field(
-        default="写下一篇文章，让时间有迹可循。", max_length=500
+        default="这里还没有公开的文章。", max_length=500
     )
-    texts_empty_cta: str = Field(default="写文章", max_length=500)
+    texts_empty_cta: str = Field(default="返回首页", max_length=500)
     search_eyebrow: str = Field(default="// SEARCH", max_length=500)
     search_title: str = Field(default="搜索", max_length=500)
     search_lead: str = Field(default="寻找你需要的场景", max_length=500)

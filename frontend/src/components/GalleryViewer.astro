@@ -7,9 +7,10 @@ import SmartImage from './SmartImage.astro';
 interface Props {
   photos: Photo[];
   galleryTitle?: string;
+  initialIndex?: number;
 }
 
-const { photos, galleryTitle = '' } = Astro.props;
+const { photos, galleryTitle = '', initialIndex = 0 } = Astro.props;
 
 const metaLine = (photo: Photo): string =>
   [
@@ -34,25 +35,26 @@ const exifLine = (photo: Photo): string =>
     .join(' / ');
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const first = photos[0];
+const initialPhoto = photos[initialIndex];
 import '../styles/site/photos/gallery-viewer.css';
 ---
 <section
   class="gallery-viewer"
   data-gallery-viewer
+  data-initial-index={initialIndex}
   aria-roledescription="carousel"
   aria-label={`${galleryTitle || '相册'} · 大图浏览`}
   tabindex="0"
 >
   <div class="gallery-viewer__stage">
-    <div class="gallery-viewer__track" data-gv-track>
+    <div class="gallery-viewer__track" data-gv-track style={initialIndex ? 'transform:translate3d(-' + initialIndex * 100 + '%,0,0)' : undefined}>
       {
         photos.map((photo, index) => (
           <figure
-            class:list={['gallery-viewer__slide', index === 0 && 'is-active']}
+            class:list={['gallery-viewer__slide', index === initialIndex && 'is-active']}
             data-gv-slide
             data-index={index}
-            aria-hidden={index === 0 ? 'false' : 'true'}
+            aria-hidden={index === initialIndex ? 'false' : 'true'}
           >
             <button
               class="gallery-viewer__zoom"
@@ -67,7 +69,7 @@ import '../styles/site/photos/gallery-viewer.css';
               data-meta={metaLine(photo)}
               data-exif={exifLine(photo)}
               data-specs={specsJson(photo)}
-              tabindex={index === 0 ? undefined : -1}
+              tabindex={index === initialIndex ? undefined : -1}
               aria-label={`全屏查看：${photo.title || photo.alt}`}
             >
               <SmartImage
@@ -75,7 +77,7 @@ import '../styles/site/photos/gallery-viewer.css';
                 src={photo.url}
                 alt={photo.alt}
                 scene="viewer"
-                eager={index < 2}
+                eager={index === initialIndex || index === initialIndex + 1}
                 width={photo.width || undefined}
                 height={photo.height || undefined}
               />
@@ -104,13 +106,13 @@ import '../styles/site/photos/gallery-viewer.css';
   <div class="gallery-viewer__bar">
     <div class="gallery-viewer__caption" aria-live="polite">
       <span class="gallery-viewer__counter">
-        <span data-gv-counter>{pad(1)} / {pad(photos.length)}</span>
+        <span data-gv-counter>{pad(initialIndex + 1)} / {pad(photos.length)}</span>
       </span>
       <div class="gallery-viewer__text">
-        <strong data-gv-title>{first?.title || '未命名'}</strong>
-        <span class="gallery-viewer__exif" data-gv-exif>{first ? exifLine(first) : ''}</span>
-        <span data-gv-meta>{first ? metaLine(first) : ''}</span>
-        <span data-gv-caption>{first?.caption || ''}</span>
+        <strong data-gv-title>{initialPhoto?.title || '未命名'}</strong>
+        <span class="gallery-viewer__exif" data-gv-exif>{initialPhoto ? exifLine(initialPhoto) : ''}</span>
+        <span data-gv-meta>{initialPhoto ? metaLine(initialPhoto) : ''}</span>
+        <span data-gv-caption>{initialPhoto?.caption || ''}</span>
       </div>
     </div>
     <a class="gallery-viewer__download" data-gv-download hidden href="#" download>
@@ -127,11 +129,11 @@ import '../styles/site/photos/gallery-viewer.css';
       <div class="gallery-viewer__strip" data-gv-strip role="tablist" aria-label="照片缩略图">
         {photos.map((photo, index) => (
           <button
-            class:list={['gallery-viewer__thumb', index === 0 && 'is-active']}
+            class:list={['gallery-viewer__thumb', index === initialIndex && 'is-active']}
             type="button"
             data-gv-go={index}
             role="tab"
-            aria-selected={index === 0 ? 'true' : 'false'}
+            aria-selected={index === initialIndex ? 'true' : 'false'}
             aria-label={`第 ${index + 1} 张：${photo.title || photo.alt}`}
           >
             <SmartImage image={photo.image} src={photo.url} alt="" scene="thumb" />

@@ -25,6 +25,7 @@ from ..content import extract_toc, reading_time, render_markdown
 from ..db import db
 from ..deps import require_permission, require_staff
 from ..errors import ApiError
+from ..images import rewrite_inline_images
 from ..permissions import ROLE_LABELS, can
 from ..posts import fetch_posts, get_post, pagination, serialize_post, serialize_posts
 from ..schemas import PostIn, PostPatch, PreviewIn
@@ -228,6 +229,9 @@ def preview(
             headers={"Retry-After": "10"},
         )
     html = render_markdown(payload.content_md)
+    if 'title="image-viewer"' in html or 'title="image-viewer ' in html:
+        with db() as conn:
+            html = rewrite_inline_images(html, conn)
     return {
         "html": html,
         "toc": extract_toc(html),

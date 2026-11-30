@@ -123,6 +123,11 @@ import '../../styles/admin/taxonomy.css';
         <button type="button" data-md="quote" title="引用"><Icon name="quote" /></button>
         <button type="button" data-md="code" title="行内代码"><Icon name="code" /></button>
         <button type="button" data-md="codeblock" title="代码块"><span style="font-family:var(--font-mono);font-size:10px">{ }</span></button>
+        <select data-math-insert aria-label="插入公式">
+          <option value="">公式</option>
+          <option value="inline">行内公式</option>
+          <option value="block">独立公式</option>
+        </select>
         <button type="button" data-md="ul" title="无序列表"><Icon name="list" /></button>
         <button type="button" data-md="ol" title="有序列表"><Icon name="listOrdered" /></button>
         <span class="divider"></span>
@@ -379,13 +384,23 @@ import '../../styles/admin/taxonomy.css';
         <button type="button" data-close-media aria-label="关闭"><Icon name="close" size={15} /></button>
       </div>
       <div class="modal__body">
-        <label class="check-row" data-original-toggle style="display: none; padding: 0 0 10px; border: 0">
+        <div data-original-toggle hidden>
+        <label class="check-row">
           <input type="checkbox" data-insert-original />
           <div>
             <strong>插入原图</strong>
             <span>默认插入正文 AVIF 派生图；勾选后插入原图 URL。</span>
           </div>
         </label>
+        <label class="check-row">
+          <input type="checkbox" data-insert-viewer />
+          <span>可缩放查看</span>
+        </label>
+        <div data-viewer-limits hidden>
+          <label>最小缩放（%） <input type="number" min="1" max="100" step="1" value="100" required disabled data-viewer-min /></label>
+          <label>最大缩放（%） <input type="number" min="100" max="9007199254740991" step="1" value="500" required disabled data-viewer-max /></label>
+        </div>
+        </div>
         <div class="media-picker-grid" data-media-grid>
           <div class="admin-loading"><div class="skeleton" style="height: 90px"></div></div>
         </div>
@@ -407,6 +422,8 @@ import '../../styles/admin/taxonomy.css';
     toast,
   } from '../../lib/admin-client';
   import { api, ApiError } from '../../lib/api';
+  import { renderMath } from '../../scripts/math';
+  import { mountImageViewers } from '../../vendor/wp-image-viewer/viewer';
   import { html, raw, setHTML } from '../../lib/dom';
   import { dateInput, inputToUtc, formatTimestamp, utcOffset } from '../../lib/timestamps';
   import { thumbUrl, artifactWidths, derivativeUrl, isReady } from '../../lib/images';
@@ -475,6 +492,15 @@ import '../../styles/admin/taxonomy.css';
     const mediaGrid = root.querySelector<HTMLElement>('[data-media-grid]');
     const originalToggle = root.querySelector<HTMLElement>('[data-original-toggle]');
     const insertOriginalInput = root.querySelector<HTMLInputElement>('[data-insert-original]');
+    const insertViewerInput = root.querySelector<HTMLInputElement>('[data-insert-viewer]');
+    const viewerLimits = root.querySelector<HTMLElement>('[data-viewer-limits]')!;
+    const viewerMin = root.querySelector<HTMLInputElement>('[data-viewer-min]')!;
+    const viewerMax = root.querySelector<HTMLInputElement>('[data-viewer-max]')!;
+    function showViewerLimits(show: boolean) {
+      viewerLimits.hidden = !show;
+      viewerMin.disabled = viewerMax.disabled = !show;
+    }
+    insertViewerInput?.addEventListener('change', () => showViewerLimits(insertViewerInput.checked));
     const draftBanner = root.querySelector<HTMLElement>('[data-draft-banner]');
     const revisionsHost = root.querySelector<HTMLElement>('[data-revisions]');
     const revisionCount = root.querySelector<HTMLElement>('[data-revision-count]');
@@ -750,6 +776,8 @@ import '../../styles/admin/taxonomy.css';
         if (requestId !== previewRequestId) return;
         // The API returns server-rendered, sanitized Markdown HTML.
         setHTML(preview, raw(result.html));
+        void renderMath(preview);
+        mountImageViewers(preview);
         lastPreviewContent = content;
         if (previewStatus) previewStatus.textContent = '';
         preview.querySelectorAll('pre').forEach((pre) => {
@@ -812,11 +840,12 @@ import '../../styles/admin/taxonomy.css';
       schedulePreview(true);
     };
 
-    const insertAround = (before: string, after: string, placeholder: string) => {
+    const insertAround = (before: string, after: string, placeholder: string, selectContent = false) => {
       const start = contentInput.selectionStart;
       const end = contentInput.selectionEnd;
       const selected = contentInput.value.slice(start, end) || placeholder;
       contentInput.setRangeText(`${before}${selected}${after}`, start, end, 'select');
+      if (selectContent) contentInput.setSelectionRange(start + before.length, start + before.length + selected.length);
       contentInput.focus();
       contentInput.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -861,7 +890,11 @@ import '../../styles/admin/taxonomy.css';
 
     const openMedia = async (context: 'cover' | 'content') => {
       mediaContext = context;
-      if (originalToggle) originalToggle.style.display = context === 'content' ? '' : 'none';
+      if (originalToggle) originalToggle.hidden = context !== 'content';
+      if (insertViewerInput) insertViewerInput.checked = false;
+      showViewerLimits(false);
+      viewerMin.value = viewerMin.defaultValue;
+      viewerMax.value = viewerMax.defaultValue;
       if (insertOriginalInput) insertOriginalInput.checked = false;
       mediaModal?.classList.add('is-open');
       document.body.style.overflow = 'hidden';
@@ -904,6 +937,17 @@ import '../../styles/admin/taxonomy.css';
                 ? `${originalUrl}${originalUrl.includes('?') ? '&' : '?'}original=1`
                 : proseUrl;
               const alt = button.dataset.alt || '';
+              if (insertViewerInput?.checked) {
+                if (!viewerMin.reportValidity() || !viewerMax.reportValidity()) return;
+                const min = viewerMin.valueAsNumber;
+                const max = viewerMax.valueAsNumber;
+                const marker = min === 100 && max === 500 ? 'image-viewer' : `image-viewer ${min}-${max}`;
+                const text = alt.replace(/[\\\[\]]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+                const source = insertOriginalInput?.checked ? url : originalUrl;
+                insertBlock(`[![${text}](<${source}>)](<${originalUrl}> "${marker}")`);
+                closeMedia();
+                return;
+              }
               const cursor = contentInput.selectionStart;
               contentInput.setRangeText(`![${alt}](${url})`, cursor, contentInput.selectionEnd, 'end');
               contentInput.focus();
@@ -1118,6 +1162,12 @@ import '../../styles/admin/taxonomy.css';
     tagWrap?.addEventListener('click', () => tagInput?.focus());
 
     // Toolbar -------------------------------------------------------------
+    const mathInsert = root.querySelector<HTMLSelectElement>('[data-math-insert]');
+    mathInsert?.addEventListener('change', () => {
+      if (mathInsert.value === 'inline') insertAround('$', '$', 'x^2', true);
+      if (mathInsert.value === 'block') insertAround('\n\n$$\n', '\n$$\n\n', 'x^2', true);
+      mathInsert.value = '';
+    });
     root.querySelectorAll<HTMLButtonElement>('[data-md]').forEach((button) => {
       button.addEventListener('click', () => {
         const action = button.dataset.md;
