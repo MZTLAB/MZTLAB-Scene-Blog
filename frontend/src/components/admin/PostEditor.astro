@@ -397,8 +397,16 @@ import '../../styles/admin/taxonomy.css';
           <span>可缩放查看</span>
         </label>
         <div data-viewer-limits hidden>
-          <label>最小缩放（%） <input type="number" min="1" max="100" step="1" value="100" required disabled data-viewer-min /></label>
-          <label>最大缩放（%） <input type="number" min="100" max="9007199254740991" step="1" value="500" required disabled data-viewer-max /></label>
+          <div class="a-field--row" style="margin-block: 12px 16px">
+            <div class="a-field">
+              <label for="editor-viewer-min">最小缩放（%）</label>
+              <input id="editor-viewer-min" type="number" min="1" max="100" step="1" value="100" required disabled data-viewer-min />
+            </div>
+            <div class="a-field">
+              <label for="editor-viewer-max">最大缩放（%）</label>
+              <input id="editor-viewer-max" type="number" min="100" max="9007199254740991" step="1" value="500" required disabled data-viewer-max />
+            </div>
+          </div>
         </div>
         </div>
         <div class="media-picker-grid" data-media-grid>

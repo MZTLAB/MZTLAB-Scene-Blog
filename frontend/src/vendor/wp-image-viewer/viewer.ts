@@ -13,7 +13,27 @@ export function mountViewer(link: HTMLAnchorElement, image: HTMLImageElement) {
   const valid = lower >= 1 && lower <= 100 && upper >= 100 && Number.isSafeInteger(upper);
   const minScale = valid ? lower / 100 : 1;
   const maxScale = valid ? upper / 100 : 5;
-  const media = image.closest('picture') || image;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'prose-viewer-dialog';
+  dialog.setAttribute('aria-label', image.alt || '查看大图');
+  const caption = document.createElement('span');
+  caption.textContent = image.alt;
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.textContent = '查看大图 ↗';
+  const footer = document.createElement('span');
+  footer.className = 'prose-viewer-caption';
+  footer.append(caption, open);
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '关闭 ×';
+  close.autofocus = true;
+  const header = document.createElement('span');
+  header.className = 'prose-viewer-header';
+  header.append(caption.cloneNode(true), close);
+  const thumbnail = image;
+  image = document.createElement('img');
+  image.alt = thumbnail.alt;
   const original = link.href;
   const viewer = document.createElement('span');
   viewer.className = 'prose-viewer';
@@ -27,9 +47,29 @@ export function mountViewer(link: HTMLAnchorElement, image: HTMLImageElement) {
   percent.setAttribute('aria-label', '缩放比例');
   percent.setAttribute('aria-live', 'off');
   image.draggable = false;
-  link.replaceWith(viewer);
-  stage.append(media);
+  stage.append(image);
   viewer.append(stage, toolbar);
+  dialog.append(header, viewer);
+  link.removeAttribute('title');
+  link.setAttribute('aria-haspopup', 'dialog');
+  open.setAttribute('aria-haspopup', 'dialog');
+  link.after(footer, dialog);
+  function show() {
+    if (!image.hasAttribute('src')) image.src = thumbnail.currentSrc || thumbnail.src;
+    dialog.showModal();
+    updateTransform();
+  }
+  link.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show();
+  });
+  open.addEventListener('click', show);
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    pointers.clear();
+    zoom(1);
+  });
 
   const transform = { x: 0, y: 0, scale: 1 };
   const pointers = new Map<number, Point>();
@@ -41,8 +81,6 @@ export function mountViewer(link: HTMLAnchorElement, image: HTMLImageElement) {
     const full = new Image();
     full.onload = () => {
       if (!viewer.isConnected) return;
-      media.querySelectorAll('source').forEach((source) => source.remove());
-      image.removeAttribute('srcset');
       image.src = original;
     };
     full.onerror = () => { fullRequested = false; };
@@ -112,7 +150,7 @@ export function mountViewer(link: HTMLAnchorElement, image: HTMLImageElement) {
   }
 
   stage.addEventListener('wheel', (event) => {
-    if (transform.scale === 1 || event.ctrlKey) return;
+    if (event.ctrlKey) return;
     event.preventDefault();
     zoom(transform.scale * Math.exp(-event.deltaY * 0.002), point(event));
   }, { passive: false });

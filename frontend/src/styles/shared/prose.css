@@ -165,65 +165,107 @@
   margin: 1.8em 0;
 }
 
-.prose-viewer {
+.prose-viewer-caption,
+.prose-viewer-header {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--bg);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: var(--text-11-5) var(--font-mono);
+}
+
+.prose-viewer-caption {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.prose-viewer-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(12px, 3vw, 36px);
+  border: 0;
+  background: var(--surface-cinema);
+  color: var(--text-cinema);
+}
+
+.prose-viewer-dialog[open],
+.prose-viewer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+html:has(.prose-viewer-dialog[open]) {
+  overflow: hidden;
+}
+
+.prose-viewer {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--surface-cinema);
+}
+
+.prose-viewer-header {
+  border-bottom: 1px solid var(--border-inverse-strong);
 }
 
 .prose-viewer__stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
-  background: var(--bg-sunken);
+  margin-block: 12px;
 }
 
 .prose-viewer__stage.is-zoomed {
   cursor: grab;
-  touch-action: none;
 }
 
 .prose .prose-viewer__stage img {
   width: auto;
   max-width: 100%;
-  max-height: 72vh;
+  max-height: 100%;
   margin: 0;
 }
 
 .prose-viewer__controls {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: var(--text-13);
+  border-top: 1px solid var(--border-inverse-strong);
+  font: var(--text-13) var(--font-mono);
 }
 
-.prose-viewer__controls button {
-  padding: 6px 10px;
+.prose-viewer__controls output {
+  min-width: 6ch;
+  text-align: center;
+}
+
+.prose-viewer-dialog button,
+.prose-viewer-caption button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 8px;
   color: inherit;
   cursor: pointer;
 }
 
+.prose-viewer-caption button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .prose-viewer__controls button:disabled {
-  color: var(--ink-faint);
+  opacity: .4;
   cursor: default;
-}
-
-.prose-viewer:fullscreen .prose-viewer__stage {
-  flex: 1;
-  min-height: 0;
-}
-
-.prose .prose-viewer:fullscreen img {
-  max-height: calc(100dvh - 3rem);
 }
 
 .prose figcaption {
