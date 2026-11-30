@@ -49,6 +49,7 @@ from ..posts import (
 )
 from ..services.page_data import PageKind, page_data
 from ..settings import load_settings_cached
+from ..storage import derivative_cdn
 
 router = APIRouter(tags=["public"])
 
@@ -123,6 +124,7 @@ def site_info() -> dict:
         )
     return {
         "settings": settings.public_dump(),
+        "image_cdn": derivative_cdn(),
         "categories": categories,
         "tags": tags,
         "post_count": post_count,

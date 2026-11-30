@@ -434,7 +434,7 @@ import '../../styles/admin/taxonomy.css';
   import { mountImageViewers } from '../../vendor/wp-image-viewer/viewer';
   import { html, raw, setHTML } from '../../lib/dom';
   import { dateInput, inputToUtc, formatTimestamp, utcOffset } from '../../lib/timestamps';
-  import { thumbUrl, artifactWidths, derivativeUrl, isReady } from '../../lib/images';
+  import { draftImageUrl, thumbUrl, artifactWidths, derivativeUrl, isReady } from '../../lib/images';
   import type { AdminPost, AuthorOption, MediaItem, Paginated, Revision } from '../../types';
 
   interface EditorData {
@@ -594,7 +594,8 @@ import '../../styles/admin/taxonomy.css';
       if (!coverPreview) return;
       if (cover) {
         const image = document.createElement('img');
-        image.src = cover;
+        const source = draftImageUrl(cover);
+        if (source) image.src = source;
         image.alt = '';
         coverPreview.replaceChildren(image);
         coverUrlInput.value = cover;
@@ -941,7 +942,7 @@ import '../../styles/admin/taxonomy.css';
               const useOriginal = Boolean(insertOriginalInput?.checked) || !proseUrl;
               // `?original=1` asks the Markdown renderer to keep the original
               // file instead of upgrading the tag to a prose `<picture>`.
-              const url = useOriginal
+              const url = useOriginal && !originalUrl.startsWith('/media/_svg/')
                 ? `${originalUrl}${originalUrl.includes('?') ? '&' : '?'}original=1`
                 : proseUrl;
               const alt = button.dataset.alt || '';

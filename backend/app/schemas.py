@@ -257,10 +257,11 @@ class MediaAltIn(PatchModel):
     """PATCH /api/admin/media/{id}: omitted fields keep their value.
 
     Per-image AVIF quality was removed with ADR-10: quality is an immutable
-    pipeline constant, so the only editable media field is the alt text.
+    pipeline constant. SVG display approval is a separate administrator-only field.
     """
 
     alt: str | None = Field(default=None, max_length=200)
+    svg_display_allowed: bool | None = None
 
 
 class StorageSyncIn(StrippedModel):

@@ -707,3 +707,9 @@ def get_remote_storage() -> S3Storage | None:
     if not config.endpoint and not config.region:
         return None
     return S3Storage(config)
+
+
+def derivative_cdn() -> str:
+    """Only the configured directory for verified image derivatives is embeddable."""
+    prefix = get_storage().derived_public_prefix(1)
+    return prefix.rsplit("/", 1)[0] + "/" if prefix else ""

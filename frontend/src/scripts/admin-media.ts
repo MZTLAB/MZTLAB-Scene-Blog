@@ -1,6 +1,6 @@
 import { api, qs } from '../lib/api';
 import { debounce, errorMessage, formatBytes, toast } from '../lib/admin-client';
-import { html, setHTML, type RawHtml } from '../lib/dom';
+import { html, raw, setHTML, type RawHtml } from '../lib/dom';
 import { thumbUrl } from '../lib/images';
 import { isJobFinished, jobProgressText, runJob, waitForJob } from '../lib/jobs';
 import type { MediaItem, Paginated } from '../types';
@@ -191,7 +191,7 @@ if (root) {
     const extension = (item.original_name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6);
     const actions = html`<div class="media-card__actions">
               ${
-                !audio && !file
+                !audio && !file && !item.svg_display_allowed
                   ? html`<button type="button" data-exif-edit="${item.id}" title="编辑 EXIF" style="width:auto;padding:0 6px;font-family:var(--font-mono);font-size:7.5px;letter-spacing:.04em">EXIF</button>
                      <button type="button" data-reencode="${item.id}" title="重新生成这张图的派生图" style="width:auto;padding:0 6px;font-family:var(--font-mono);font-size:7.5px;letter-spacing:.04em">重生成</button>`
                   : ''
@@ -210,7 +210,7 @@ if (root) {
                     </a>${actions}
                   </div>`
         : html`<div class="media-card__image"><a href="${item.url}" target="_blank" rel="noopener"><img src="${thumbUrl(item.image, item.url)}" alt="${item.alt}" loading="lazy" decoding="async" /></a>${actions}</div>`;
-    const sizeLabel = audio ? 'AUDIO' : file ? 'FILE' : `${item.width}×${item.height}`;
+    const sizeLabel = item.svg_display_allowed ? 'SVG' : audio ? 'AUDIO' : file ? 'FILE' : `${item.width}×${item.height}`;
     const altPlaceholder = audio ? '音频标题 / 描述' : file ? '文件描述' : '图片替代文字（alt）';
     const exifLine = [item.exif?.camera, item.exif?.taken_at].filter(Boolean).join(' · ');
     return html`<article class="media-card" id="media-${item.id}">
@@ -224,6 +224,9 @@ if (root) {
                     ? html`<span class="media-card__exif">${exifLine}</span>`
                     : ''
                 }
+                ${unrestricted && item.filename.toLowerCase().endsWith('.svg')
+                  ? html`<label class="check-row"><input type="checkbox" data-svg-display="${item.id}" ${raw(item.svg_display_allowed ? 'checked' : '')} />允许作为图片展示</label>`
+                  : ''}
                 <input class="media-card__alt" type="text" value="${item.alt}" placeholder="${altPlaceholder}" data-alt="${item.id}" />
               </div>
             </article>`;
@@ -251,7 +254,7 @@ if (root) {
         const target =
           mediaItems.find((item) => item.id === editId) ||
           (await api<MediaItem>(`/api/admin/media/${editId}`).catch(() => null));
-        if (target?.kind === 'image') {
+        if (target?.kind === 'image' && !target.svg_display_allowed) {
           autoOpened = true;
           openExifEditor(target);
         }
@@ -283,6 +286,22 @@ if (root) {
   };
 
   const bindCards = () => {
+    grid?.querySelectorAll<HTMLInputElement>('[data-svg-display]').forEach((field) => {
+      field.addEventListener('change', async () => {
+        field.disabled = true;
+        try {
+          await api(`/api/admin/media/${field.dataset.svgDisplay}`, {
+            method: 'PATCH', body: { svg_display_allowed: field.checked },
+          });
+          await load();
+        } catch (error) {
+          field.checked = !field.checked;
+          toast(errorMessage(error), 'error');
+        } finally {
+          field.disabled = false;
+        }
+      });
+    });
     grid?.querySelectorAll<HTMLButtonElement>('[data-exif-edit]').forEach((button) => {
       button.addEventListener('click', () => {
         const item = mediaItems.find((entry) => entry.id === Number(button.dataset.exifEdit));

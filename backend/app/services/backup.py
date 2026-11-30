@@ -71,7 +71,7 @@ PHOTOS_COLUMNS: tuple[str, ...] = (
 )
 MEDIA_COLUMNS: tuple[str, ...] = (
     "id", "filename", "original_name", "mime", "size", "width", "height", "alt",
-    "owner_id", "exif", "source_sha1", "derivative_set", "placeholder",
+    "owner_id", "exif", "source_sha1", "derivative_set", "placeholder", "svg_display_digest",
     "created_at",
 )
 MEDIA_DERIVATIVES_COLUMNS: tuple[str, ...] = (
@@ -254,6 +254,9 @@ def validate_document(document: dict[str, Any]) -> dict[str, list[dict[str, Any]
     _validate_settings(document)
 
     rows = {key: _rows(document, key) for key in _TABLE_KEYS}
+    for post in rows["posts"]:
+        # Rebuild cached HTML from Markdown with this installation's image policy and key.
+        post["render_version"] = 0
     # Imports must obey the same UTC/second precision contract as normal writes.
     # EXIF taken_at is a camera-local date, not a system timestamp.
     for table, items in rows.items():

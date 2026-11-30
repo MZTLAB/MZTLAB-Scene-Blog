@@ -360,3 +360,70 @@ def test_removed_media_and_storage_status_routes_are_gone(client: TestClient) ->
         405,
         422,
     }
+
+def test_svg_approval_display_and_revocation(client, isolated_uploads):
+    setup_site(client)
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle r="2"/></svg>'
+    uploaded = client.post("/api/admin/media", files={"file": ("plot.svg", svg, "image/svg+xml")},
+                           headers=admin_headers())
+    assert uploaded.status_code == 201, uploaded.text
+    item = uploaded.json()
+    edit = f"/api/admin/media/{item['id']}"
+    display = f"/media/_svg/{item['id']}"
+    assert item["kind"] == "file"
+    assert client.get(display).status_code == 404
+    assert client.get(item["url"], headers={"Sec-Fetch-Dest": "image"}).status_code == 404
+    assert client.get(item["url"] + "?download=1").content == svg
+    for state in (True, False, True):
+        response = client.patch(edit, json={"svg_display_allowed": state}, headers=admin_headers())
+        assert response.status_code == 200, response.text
+        assert response.json()["svg_display_allowed"] is state
+        selected = client.get("/api/admin/media?kind=image").json()["items"]
+        assert any(row["id"] == item["id"] for row in selected) is state
+        result = client.get(display)
+        assert result.status_code == (200 if state else 404)
+        if state:
+            assert result.content == svg
+            assert result.headers["content-type"] == "image/svg+xml"
+            assert "sandbox" in result.headers["content-security-policy"]
+            assert result.headers["cache-control"] == "no-store"
+    from app.content import render_markdown
+
+    assert f'src="{display}"' in render_markdown(f'![plot]({item["url"]})')
+    markdown = f'<img src="{item["url"]}">\n\n![outside](https://example.org/diagram.svg)'
+    created = client.post("/api/admin/posts", headers=admin_headers(), json={
+        "title": "图示", "slug": "svg-figure", "status": "published", "content_md": markdown,
+    })
+    assert created.status_code == 201
+    preview = client.post("/api/admin/preview", headers=admin_headers(),
+                          json={"content_md": markdown})
+    published = client.get("/api/posts/svg-figure").json()["content_html"]
+    assert preview.json()["html"] == published
+    assert display in published and "example.org" not in published
+    (isolated_uploads / item["filename"]).write_bytes(svg.replace(b'2', b'3'))
+    assert client.get(display).status_code == 404
+    with db() as conn:
+        conn.execute("UPDATE users SET role='author' WHERE id=?", (item["owner_id"],))
+    assert client.patch(edit, json={"svg_display_allowed": True},
+                        headers=admin_headers()).status_code == 403
+
+
+def test_remote_image_policy(client, monkeypatch):
+    from app import remote_bitmap
+    from app.content import render_markdown
+    from app.image_sources import display_url
+
+    for source in ("https://cdn.example/plot.svg", "data:image/svg+xml,test",
+                   "//cdn.example/plot.svg", "/favicon.svg"):
+        assert "src=" not in render_markdown(f"![diagram]({source})")
+    url = display_url("https://cdn.example/photo")
+    assert url.startswith("/media/_raster?")
+    data = _png_bytes()
+    monkeypatch.setattr(remote_bitmap, "_fetch", lambda _: data)
+    assert client.get(url).content == data
+    monkeypatch.setattr(remote_bitmap, "_fetch", lambda _: b'<svg xmlns="http://www.w3.org/2000/svg"/>')
+    assert client.get(url).status_code == 415
+    unsigned = client.get("/media/_raster", params={"url": "https://cdn.example/photo"})
+    assert unsigned.status_code == 401
+    with pytest.raises(ValueError):
+        remote_bitmap._public_address("127.0.0.1", 80)

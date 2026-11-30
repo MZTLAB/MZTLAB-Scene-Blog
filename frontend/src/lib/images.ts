@@ -194,6 +194,13 @@ export function preferredUrl(image: ImageInfo, scene: Scene, preferDirect = true
   return '';
 }
 
+/** Preview a draft URL through the same bitmap gate as public prose. */
+export function draftImageUrl(value: string): string {
+  if (/^https?:\/\//i.test(value)) return '/media/_raster?url=' + encodeURIComponent(value);
+  if (value.includes('..')) return '';
+  return /^\/media\/(?:_svg\/\d+|[\w./-]+\.(?:jpg|jpeg|png|gif|avif|webp))(?:\?original=1)?$/i.test(value) ? value : '';
+}
+
 /** Small JPEG used by admin thumbnails; falls back to the original URL. */
 export function thumbUrl(image: ImageInfo | null | undefined, src: string): string {
   if (!isReady(image)) return src;

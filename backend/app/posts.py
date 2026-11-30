@@ -18,6 +18,7 @@ from typing import Any
 from .avatars import clean_avatar_url
 from .content import RENDER_PIPELINE_VERSION, extract_toc, quote_slug, reading_time, render_markdown
 from .db import now_iso
+from .image_sources import display_url
 from .images import image_payload, rewrite_inline_images, url_to_filename
 from .settings import Settings, load_settings_cached
 
@@ -185,7 +186,7 @@ def serialize_post(
     item["seo_title"] = data.get("seo_title", "")
     item["seo_description"] = data.get("seo_description", "")
     if detail:
-        if data.get("render_version", 0) < RENDER_PIPELINE_VERSION and "$" in data["content_md"]:
+        if data.get("render_version", 0) < RENDER_PIPELINE_VERSION:
             data["content_html"] = render_markdown(data["content_md"])
             data["toc_json"] = None
         # Inline image URLs are still rewritten at read time; the media phase
@@ -209,6 +210,8 @@ def serialize_post(
     else:
         # Never leak e-mail addresses or internal ids.
         item["author"].pop("username", None)
+        item["author"]["avatar"] = display_url(item["author"]["avatar"])
+        item["cover_image"] = display_url(item["cover_image"])
     _attach_cover_images(conn, [item], resolved)
     return item
 
@@ -237,6 +240,9 @@ def serialize_posts(
                     "revision_count": data.get("revision_count", 0),
                 }
             )
+        else:
+            item["cover_image"] = display_url(item["cover_image"])
+            item["author"]["avatar"] = display_url(item["author"]["avatar"])
         result.append(item)
     _attach_cover_images(conn, result, resolved)
     return result

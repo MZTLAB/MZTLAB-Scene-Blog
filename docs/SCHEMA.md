@@ -1,6 +1,6 @@
-# MZTLAB · Scene 数据库结构（3.2.1）
+# MZTLAB · Scene 数据库结构（3.2.2）
 
-> 适用版本：3.2.1。本文件由脚本生成（`python -m app.scripts.gen_docs`），请勿手改。
+> 适用版本：3.2.2。本文件由脚本生成（`python -m app.scripts.gen_docs`），请勿手改。
 
 ## 迁移文件
 
@@ -9,6 +9,7 @@
 | 1 | `0001_init.sql` |
 | 2 | `0002_artifact_tokens.sql` |
 | 3 | `0003_content_fts.sql` |
+| 4 | `0004_svg_display.sql` |
 
 ## 表
 
@@ -73,6 +74,7 @@
 | `derivative_set` | TEXT | 否 | `''` |
 | `placeholder` | TEXT | 否 | `''` |
 | `created_at` | TEXT | 否 | — |
+| `svg_display_digest` | TEXT | 是 | — |
 
 外键：
 - `owner_id` → `users.id`（ON DELETE RESTRICT）

@@ -1,8 +1,8 @@
-# MZTLAB · Scene API 参考（3.2.1）
+# MZTLAB · Scene API 参考（3.2.2）
 
-> 适用版本：3.2.1。本文件由脚本生成（`python -m app.scripts.gen_docs`），请勿手改。
+> 适用版本：3.2.2。本文件由脚本生成（`python -m app.scripts.gen_docs`），请勿手改。
 
-OpenAPI `3.2.1` · 61 个路径 · 168 个数据模型
+OpenAPI `3.2.2` · 63 个路径 · 168 个数据模型
 
 鉴权：除 `/api/site`、`/api/bootstrap`、`/api/posts*`、`/api/pages*`、`/api/projects*`、`/api/galleries*`、`/api/archive`、`/api/search`、`/api/taxonomy`、`/api/health*`、`/api/auth/login`、`/api/setup` 外，均需登录；`/api/admin/*` 的写请求还需要 `X-Blog-Request: 1` 头。
 
@@ -96,5 +96,7 @@ OpenAPI `3.2.1` · 61 个路径 · 168 个数据模型
 | POST | `/api/setup` | Setup | SetupResponse |
 | GET | `/api/site` | Site Info | SiteInfoResponse |
 | GET | `/api/taxonomy` | Taxonomy | TaxonomyResponse |
+| GET | `/media/_raster` | External Bitmap | — |
+| GET | `/media/_svg/{media_id}` | Display Svg | — |
 | GET | `/media/_v/{media_id}/{token}/{scene}/{name}` | Image Derivative | — |
 | GET | `/media/{path}` | Media File | — |

@@ -17,7 +17,7 @@ from typing import Any
 
 from .config import BASE_DIR, DB_PATH
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MIGRATIONS_DIR = BASE_DIR / "migrations"
 
 # Tables every 3.0.0 database must contain. Used by the startup check and by

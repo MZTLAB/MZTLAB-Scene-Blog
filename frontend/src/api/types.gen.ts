@@ -1120,6 +1120,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/_raster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External Bitmap */
+        get: operations["external_bitmap_media__raster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/_svg/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display Svg */
+        get: operations["display_svg_media__svg__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/_v/{media_id}/{token}/{scene}/{name}": {
         parameters: {
             query?: never;
@@ -3766,11 +3800,13 @@ export interface components {
          * @description PATCH /api/admin/media/{id}: omitted fields keep their value.
          *
          *     Per-image AVIF quality was removed with ADR-10: quality is an immutable
-         *     pipeline constant, so the only editable media field is the alt text.
+         *     pipeline constant. SVG display approval is a separate administrator-only field.
          */
         MediaAltIn: {
             /** Alt */
             alt?: string | null;
+            /** Svg Display Allowed */
+            svg_display_allowed?: boolean | null;
         };
         /** MediaDeleteResponse */
         MediaDeleteResponse: {
@@ -3912,6 +3948,11 @@ export interface components {
             placeholder: string;
             /** Size */
             size: number;
+            /**
+             * Svg Display Allowed
+             * @default false
+             */
+            svg_display_allowed: boolean;
             /** Url */
             url: string;
             /**
@@ -3993,6 +4034,11 @@ export interface components {
             placeholder: string;
             /** Size */
             size: number;
+            /**
+             * Svg Display Allowed
+             * @default false
+             */
+            svg_display_allowed: boolean;
             /** Url */
             url: string;
             /**
@@ -4942,6 +4988,11 @@ export interface components {
             /** Gallery Count */
             gallery_count: number;
             hero_image_info?: components["schemas"]["ImagePayload"] | null;
+            /**
+             * Image Cdn
+             * @default
+             */
+            image_cdn: string;
             og_image_info?: components["schemas"]["ImagePayload"] | null;
             /** Photo Count */
             photo_count: number;
@@ -8275,6 +8326,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxonomyResponse"];
+                };
+            };
+        };
+    };
+    external_bitmap_media__raster_get: {
+        parameters: {
+            query: {
+                url: string;
+                sig?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    display_svg_media__svg__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

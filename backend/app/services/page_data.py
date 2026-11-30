@@ -33,6 +33,7 @@ from ..posts import (
     serialize_posts,
 )
 from ..settings import Settings, load_settings_cached
+from ..storage import derivative_cdn
 
 PageKind = Literal[
     "home",
@@ -90,6 +91,7 @@ def site_context(conn: Any, settings: Settings) -> dict[str, Any]:
     og = image_payload_for_url(conn, str(settings.site.og_image or ""), settings)
     return {
         "settings": settings.public_dump(),
+        "image_cdn": derivative_cdn(),
         "categories": taxonomy_rows(conn, "category"),
         "tags": taxonomy_rows(conn, "tag"),
         "post_count": post_count,

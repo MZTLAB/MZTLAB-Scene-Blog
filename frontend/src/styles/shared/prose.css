@@ -253,14 +253,26 @@ html:has(.prose-viewer-dialog[open]) {
 .prose-viewer-caption button {
   min-height: 44px;
   min-width: 44px;
-  padding-inline: 8px;
+  padding: 0 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
   color: inherit;
   cursor: pointer;
 }
 
-.prose-viewer-caption button {
+.prose-viewer-caption button,
+.prose-viewer-dialog button:enabled:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.prose-viewer-caption button:focus-visible,
+.prose-viewer-dialog button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .prose-viewer__controls button:disabled {

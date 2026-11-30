@@ -18,16 +18,18 @@ column lands, replace `ACTIVE_MEDIA_EXTENSIONS` with the stored flag.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import re
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 
 from ..db import db
 from ..images import EXT_FORMAT, SCENES
+from ..security import RateLimiter
 from ..storage import (
     StorageError,
     StorageMissing,
@@ -70,6 +72,8 @@ ACTIVE_MEDIA_EXTENSIONS = {
     "swf",
 }
 
+_bitmap_limiter = RateLimiter(limit=120, window_seconds=60)
+
 _SAFE_KEY = re.compile(r"^[A-Za-z0-9_\-./]+$")
 _DERIVATIVE_NAME = re.compile(r"^(\d{1,5})\.(avif|webp|jpg)$")
 
@@ -93,6 +97,7 @@ def _send(
     cache_seconds: int,
     attachment: bool = False,
     download_name: str | None = None,
+    verify_bitmap: bool = False,
 ) -> Response:
     """Stream one storage object; no filesystem access and no backend branches."""
     storage = get_storage()
@@ -104,6 +109,9 @@ def _send(
         headers["Content-Disposition"] = "attachment"
         headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
     media_type = content_type_for(key)
+    if attachment and key.lower().endswith(".svg"):
+        media_type = "application/octet-stream"
+        headers["Cache-Control"] = "no-store"
 
     try:
         size = storage.size(key)
@@ -116,6 +124,24 @@ def _send(
 
     try:
         chunks = storage.stream(key)
+        if verify_bitmap:
+            # Inspect the very same stream we return; an extension or DB MIME is insufficient.
+            prefix = bytearray()
+            while len(prefix) < 16:
+                chunk = next(chunks, None)
+                if chunk is None:
+                    break
+                prefix.extend(chunk)
+            if not (
+                prefix.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a"))
+                or (prefix[:4] == b"RIFF" and prefix[8:12] == b"WEBP")
+                or (prefix[4:8] == b"ftyp" and prefix[8:12] in (b"avif", b"avis", b"mif1"))
+            ):
+                close = getattr(chunks, "close", None)
+                if close:
+                    close()
+                raise HTTPException(415, "文件不是支持的位图")
+            chunks = itertools.chain([bytes(prefix)], chunks)
     except StorageMissing as error:
         raise HTTPException(status_code=404, detail="文件不存在") from error
     except StorageError as error:
@@ -149,12 +175,44 @@ def image_derivative(
     return _send(str(row["key"]), cache_seconds=31536000)
 
 
+@router.get("/media/_raster")
+def external_bitmap(request: Request, url: str = Query(max_length=4096),
+                    sig: str = Query(default="", pattern="^(?:[0-9a-f]{64})?$")) -> Response:
+    from ..deps import client_ip, require_staff
+    from ..image_sources import raster_signature
+    from ..remote_bitmap import bitmap_response
+
+    if not _bitmap_limiter.allow(f"bitmap:{client_ip(request)}"):
+        raise HTTPException(429, "图片请求过于频繁", headers={"Retry-After": "60"})
+    if not sig:
+        require_staff(request)
+        sig = raster_signature(url)
+    return bitmap_response(url, sig)
+
+
+@router.get("/media/_svg/{media_id}")
+def display_svg(media_id: int) -> Response:
+    from ..svg import approved_response
+
+    with db() as conn:
+        row = conn.execute(
+            "SELECT filename, svg_display_digest FROM media WHERE id = ?", (media_id,)
+        ).fetchone()
+    if not row or not row["svg_display_digest"] or not row["filename"].lower().endswith(".svg"):
+        raise HTTPException(404, "SVG 未获准展示", headers={"Cache-Control": "no-store"})
+    return approved_response(row["filename"], row["svg_display_digest"])
+
+
 @router.get("/media/{path:path}")
-def media_file(path: str, download: bool = False) -> Response:
+def media_file(request: Request, path: str, download: bool = False) -> Response:
     key = (path or "").strip()
     if not key or key.startswith("/") or ".." in key or "\\" in key or not _SAFE_KEY.match(key):
         raise HTTPException(status_code=400, detail="非法路径")
     extension = key.rsplit(".", 1)[-1].lower() if "." in key else ""
+    if request.headers.get("sec-fetch-dest") == "image" and (
+        download or extension not in {"jpg", "jpeg", "png", "avif", "webp", "gif"}
+    ):
+        raise HTTPException(404, "此文件不能作为图片展示", headers={"Cache-Control": "no-store"})
     attachment = extension in ACTIVE_MEDIA_EXTENSIONS
     download_name: str | None = None
     if download:
@@ -173,6 +231,7 @@ def media_file(path: str, download: bool = False) -> Response:
         cache_seconds=86400 if download else 604800,
         attachment=attachment,
         download_name=download_name,
+        verify_bitmap=not download and extension in {"jpg", "jpeg", "png", "avif", "webp", "gif"},
     )
 
 

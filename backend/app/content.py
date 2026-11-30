@@ -11,8 +11,8 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import quote
 
-import bleach
 import markdown
+from bleach.sanitizer import Cleaner
 from markdown.extensions.toc import slugify_unicode
 from pymdownx.arithmatex import (
     RE_SMART_DOLLAR_INLINE,
@@ -20,8 +20,10 @@ from pymdownx.arithmatex import (
     InlineArithmatexPattern,
 )
 
+from .image_sources import ImageSourceFilter
+
 # Earlier rows used renderer 1 or the schema default 8.
-RENDER_PIPELINE_VERSION = 9
+RENDER_PIPELINE_VERSION = 10
 
 ALLOWED_TAGS = {
     "a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col",
@@ -165,13 +167,13 @@ def render_markdown(text: str) -> str:
         ))
     md = markdown.Markdown(extensions=extensions, extension_configs=MD_CONFIG)
     raw = md.convert(expand_audio_blocks(text))
-    cleaned = bleach.clean(
-        raw,
+    cleaned = Cleaner(
+        filters=[ImageSourceFilter],
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
         protocols=ALLOWED_PROTOCOLS,
         strip=True,
-    )
+    ).clean(raw)
     # Make external links safe and comfortable. bleach's linkify is not used:
     # authors type Markdown links explicitly.
     cleaned = re.sub(

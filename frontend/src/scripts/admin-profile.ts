@@ -1,3 +1,4 @@
+import { draftImageUrl } from '../lib/images';
 import { api } from '../lib/api';
 import { errorMessage, toast } from '../lib/admin-client';
 import { readForm } from '../lib/form';
@@ -16,7 +17,7 @@ const refreshAdminIdentity = (user: AdminUser) => {
       // DOM APIs instead of innerHTML: the avatar URL is validated server-side,
       // but it must never be able to inject markup into the admin shell.
       const image = document.createElement('img');
-      image.src = user.avatar;
+      image.src = draftImageUrl(user.avatar);
       image.alt = '';
       avatarNode.append(image);
     } else {

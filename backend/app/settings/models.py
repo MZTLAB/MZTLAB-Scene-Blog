@@ -386,9 +386,18 @@ class Settings(BaseModel):
 
     def public_dump(self) -> dict[str, object]:
         """Only what a public page needs; internal policy stays server-side."""
+        from ..image_sources import display_url
+
+        site = self.site.public()
+        for field in ("logo", "favicon", "og_image"):
+            if site.get(field):
+                site[field] = display_url(site[field])
+        appearance = self.appearance.model_dump()
+        if appearance.get("hero_image"):
+            appearance["hero_image"] = display_url(appearance["hero_image"])
         return {
-            "site": self.site.public(),
-            "appearance": self.appearance.model_dump(),
+            "site": site,
+            "appearance": appearance,
             "copy": self.copy.model_dump(),
         }
 

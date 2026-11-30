@@ -46,7 +46,7 @@ class FakeStorage:
 def fake_storage(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> FakeStorage:
     backend = FakeStorage(
         {
-            "2026/05/a.jpg": b"original-bytes",
+            "2026/05/a.jpg": b"\xff\xd8\xfforiginal-bytes",
             "2026/05/active.svg": b"<svg/>",
             "_derived/7/abc123/tile/720.avif": b"avif-bytes",
         }
@@ -76,7 +76,7 @@ def _insert_derivative(conn, media_id: int, token: str, key: str, scene: str = "
 
 class ContentDispositionTests:
     def test_keeps_unicode_filename_and_ascii_fallback(self):
-        header = _content_disposition("夜色 01.jpg")
+        header = _content_disposition("澶滆壊 01.jpg")
         assert header.startswith("attachment;")
         assert 'filename="' in header
         assert "filename*=UTF-8''" in header
@@ -99,9 +99,9 @@ def test_original_is_streamed_through_storage(
 ) -> None:
     response = client.get("/media/2026/05/a.jpg")
     assert response.status_code == 200
-    assert response.content == b"original-bytes"
+    assert response.content == b"\xff\xd8\xfforiginal-bytes"
     assert response.headers["content-type"].startswith("image/jpeg")
-    assert response.headers["content-length"] == "14"
+    assert response.headers["content-length"] == "17"
     assert fake_storage.streamed == ["2026/05/a.jpg"]
 
 

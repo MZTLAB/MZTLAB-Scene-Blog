@@ -1,6 +1,6 @@
 [project]
 name = "mztlab-backend"
-version = "3.2.1"
+version = "3.2.2"
 description = "MZTLAB Scene blog backend (FastAPI + SQLite)"
 requires-python = ">=3.11"
 license = { text = "MIT" }

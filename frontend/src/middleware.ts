@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { getSite } from './lib/api';
 
 /**
  * Page middleware: security headers, path-based pagination redirects (R2) and
@@ -31,7 +32,7 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self'",
   "media-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
@@ -117,7 +118,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (!import.meta.env.DEV && !response.headers.has('Content-Security-Policy')) {
     // Upstream may already send a stricter policy (e.g. the sandbox CSP for
     // admin-uploaded HTML/SVG files served as downloads); keep that one.
-    response.headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+    let policy = CONTENT_SECURITY_POLICY;
+    if ((response.headers.get('content-type') || '').includes('text/html')) {
+      try {
+        const cdn = (await getSite()).image_cdn;
+        if (cdn) {
+          const target = new URL(cdn);
+          if (target.protocol === 'https:' && /^[A-Za-z0-9_./%-]+$/.test(target.pathname)) {
+            policy = policy.replace("img-src 'self'", `img-src 'self' ${target.origin}${target.pathname}`);
+          }
+        }
+      } catch { /* Use same-origin image delivery while site configuration is unavailable. */ }
+    }
+    response.headers.set('Content-Security-Policy', policy);
   }
   // The ingress may generate X-Request-ID (forwarded via the request header);
   // when it does not, generate one so page and API logs can be correlated.

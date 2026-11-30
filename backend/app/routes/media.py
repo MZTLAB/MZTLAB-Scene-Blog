@@ -73,6 +73,7 @@ from ..storage import (
     get_storage,
     storage_config,
 )
+from ..svg import approval_digest
 
 router = APIRouter(prefix="/admin", tags=["media"], dependencies=[Depends(require_staff)])
 logger = logging.getLogger("mztlab.media")
@@ -152,6 +153,7 @@ class MediaItemPayload(_Model):
     owner: MediaOwnerInfo
     url: str
     kind: Literal["image", "audio", "file"]
+    svg_display_allowed: bool = False
     image: MediaImageInfo | None = None
 
 
@@ -318,6 +320,11 @@ def _serialize(row: Any, settings: Settings | None = None) -> dict[str, Any]:
         item["kind"] = "image"
     else:
         item["kind"] = "file"
+    item["svg_display_allowed"] = bool(item.pop("svg_display_digest", None))
+    if str(item["filename"]).lower().endswith(".svg"):
+        item["kind"] = "image" if item["svg_display_allowed"] else "file"
+        if item["svg_display_allowed"]:
+            item["url"] = f"/media/_svg/{item['id']}"
     item["exif"] = parse_stored(item.get("exif"))
     active_settings = settings or load_settings_cached()
     # The only derivative metadata the API exposes. `derivative_set` and
@@ -474,11 +481,19 @@ def list_media(
         where.append("(m.original_name LIKE ? OR m.alt LIKE ?)")
         needle = f"%{q}%"
         args.extend([needle, needle])
-    if kind:
+    if kind == "image":
+        where.append("((m.mime LIKE 'image/%' AND lower(m.filename) NOT LIKE '%.svg') "
+                     "OR m.svg_display_digest IS NOT NULL)")
+    elif kind == "file":
+        where.append("((m.mime NOT LIKE 'image/%' AND m.mime NOT LIKE 'audio/%' "
+                     "AND m.svg_display_digest IS NULL) OR "
+                     "(lower(m.filename) LIKE '%.svg' AND m.svg_display_digest IS NULL))")
+    elif kind:
         where.append("m.mime LIKE ?")
         args.append(f"{kind}/%")
     if not can(user, "content.others"):
-        where.append("m.owner_id = ?")
+        where.append("(m.owner_id = ? OR m.svg_display_digest IS NOT NULL)"
+                     if kind == "image" else "m.owner_id = ?")
         args.append(int(user["id"]))
     clause = f" WHERE {' AND '.join(where)}" if where else ""
     with db() as conn:
@@ -691,7 +706,7 @@ def _media_patch_columns(row: Any, payload: MediaAltIn) -> dict[str, Any]:
     """Map only the fields the client actually sent to `media` columns.
 
     PATCH semantics: an omitted field keeps its current value. Per-image AVIF
-    quality no longer exists (BC-34), so `alt` is the only editable field; old
+    quality no longer exists (BC-34). SVG approval is checked separately; old
     clients still sending `avif_quality*` are ignored rather than erroring.
     """
     provided = payload.model_dump(exclude_unset=True)
@@ -723,6 +738,14 @@ def update_media(
         row = _get_row(conn, media_id)
         authorize(user, row, "write")
         columns = _media_patch_columns(row, payload)
+        if "svg_display_allowed" in payload.model_fields_set:
+            if user.get("role") != "admin":
+                raise HTTPException(403, "只有管理员可批准 SVG 展示")
+            if not row["filename"].lower().endswith(".svg"):
+                raise HTTPException(422, "只有 SVG 文件支持此设置")
+            columns["svg_display_digest"] = (
+                approval_digest(row["filename"]) if payload.svg_display_allowed else None
+            )
         _apply_media_columns(conn, media_id, columns)
         updated = _get_row(conn, media_id)
     return _serialize(updated)

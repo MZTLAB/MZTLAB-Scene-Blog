@@ -6156,7 +6156,7 @@
         "type": "object"
       },
       "MediaAltIn": {
-        "description": "PATCH /api/admin/media/{id}: omitted fields keep their value.\n\nPer-image AVIF quality was removed with ADR-10: quality is an immutable\npipeline constant, so the only editable media field is the alt text.",
+        "description": "PATCH /api/admin/media/{id}: omitted fields keep their value.\n\nPer-image AVIF quality was removed with ADR-10: quality is an immutable\npipeline constant. SVG display approval is a separate administrator-only field.",
         "properties": {
           "alt": {
             "anyOf": [
@@ -6169,6 +6169,17 @@
               }
             ],
             "title": "Alt"
+          },
+          "svg_display_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Svg Display Allowed"
           }
         },
         "title": "MediaAltIn",
@@ -6465,6 +6476,11 @@
             "title": "Size",
             "type": "integer"
           },
+          "svg_display_allowed": {
+            "default": false,
+            "title": "Svg Display Allowed",
+            "type": "boolean"
+          },
           "url": {
             "title": "Url",
             "type": "string"
@@ -6640,6 +6656,11 @@
           "size": {
             "title": "Size",
             "type": "integer"
+          },
+          "svg_display_allowed": {
+            "default": false,
+            "title": "Svg Display Allowed",
+            "type": "boolean"
           },
           "url": {
             "title": "Url",
@@ -9295,6 +9316,11 @@
               }
             ]
           },
+          "image_cdn": {
+            "default": "",
+            "title": "Image Cdn",
+            "type": "string"
+          },
           "og_image_info": {
             "anyOf": [
               {
@@ -10960,7 +10986,7 @@
   },
   "info": {
     "title": "MZTLAB API",
-    "version": "3.2.1"
+    "version": "3.2.2"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -14938,6 +14964,98 @@
         "summary": "Taxonomy",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/media/_raster": {
+      "get": {
+        "operationId": "external_bitmap_media__raster_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "title": "Url",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sig",
+            "required": false,
+            "schema": {
+              "default": "",
+              "pattern": "^(?:[0-9a-f]{64})?$",
+              "title": "Sig",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "External Bitmap",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/media/_svg/{media_id}": {
+      "get": {
+        "operationId": "display_svg_media__svg__media_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Display Svg",
+        "tags": [
+          "media"
         ]
       }
     },

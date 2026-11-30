@@ -1,6 +1,6 @@
 # MZTLAB · Scene 开发文档
 
-> 适用版本：3.2.1
+> 适用版本：3.2.2
 >
 > 面向维护者的工程手册：架构、数据层、配置、写入管线、授权、媒体管线、契约生成与测试。
 > 使用与部署见 [`README.md`](../README.md)；接入层要求见 [`EDGE.md`](EDGE.md)；数据库结构与 API 参考分别是脚本生成的 [`SCHEMA.md`](SCHEMA.md) 与 [`API.md`](API.md)。
@@ -113,7 +113,7 @@
 
 ### 3.1 迁移与初始化
 
-- 结构由 `backend/migrations/` 下的版本化 SQL 文件定义；编号前缀即结构版本。当前 `SCHEMA_VERSION = 3`。
+- 结构由 `backend/migrations/` 下的版本化 SQL 文件定义；编号前缀即结构版本。当前 `SCHEMA_VERSION = 4`。
 - 空库首次启动时由 `app.db` 按顺序应用全部迁移，并写入 `schema_meta` 与 `PRAGMA user_version`。
 - **只支持空库初始化**：启动时若发现旧版本、缺失必需表或非 3.0.0 结构，抛出 `SchemaVersionError` 并提示清空 `BLOG_DATA_DIR`；不存在 2.x 数据迁移路径。
 - 人工/CI 的结构操作走显式命令：`python scripts/db.py migrate`、`status`、`verify`（完整性、外键、结构版本）。应用启动不会自动迁移既有数据。
@@ -320,7 +320,7 @@ npm run gen:types                          # openapi.json → src/api/types.gen.
 
 ### 一键验收
 
-`python scripts/verify.py` 是 3.2.1 的发布准入脚本，按顺序执行并打印 PASS/FAIL 表：
+`python scripts/verify.py` 是 3.2.2 的发布准入脚本，按顺序执行并打印 PASS/FAIL 表：
 
 - 后端：`ruff check app tests`、`mypy app`、`pytest tests`。
 - 契约：`audit_contracts`、重新导出 `openapi.json` 与重新生成 `types.gen.ts` 后做漂移检查。

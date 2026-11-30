@@ -136,7 +136,8 @@ def photo_dict(
         "gallery_id": int(data["gallery_id"]) if data.get("gallery_id") else None,
         "gallery": gallery,
         "media_id": data.get("media_id"),
-        "url": media_url(data["filename"]),
+        "url": (f"/media/_svg/{data['media_id']}" if data["filename"].lower().endswith(".svg")
+                and data.get("media_id") else media_url(data["filename"])),
         "filename": data["filename"],
         "title": title,
         "caption": caption,

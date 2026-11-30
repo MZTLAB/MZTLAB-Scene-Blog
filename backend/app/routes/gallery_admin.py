@@ -44,6 +44,11 @@ from ..services.authz import authorize, authorize_photo
 
 router = APIRouter(prefix="/admin", tags=["galleries"], dependencies=[Depends(require_staff)])
 
+_SELECT_DISPLAY_IMAGE = (
+    "SELECT * FROM media WHERE id = ? AND ((mime LIKE 'image/%' "
+    "AND lower(filename) NOT LIKE '%.svg') OR svg_display_digest IS NOT NULL)"
+)
+
 RESERVED_GALLERY_SLUGS = {"admin", "api", "media", "photos", "galleries", "new"}
 
 
@@ -405,11 +410,12 @@ def add_photos(
         media_rows = []
         for media_id in dict.fromkeys(payload.media_ids):
             media = conn.execute(
-                "SELECT * FROM media WHERE id = ? AND mime LIKE 'image/%'", (media_id,)
+                _SELECT_DISPLAY_IMAGE, (media_id,)
             ).fetchone()
             if not media:
                 continue
-            authorize(user, media, "write")
+            if not media["svg_display_digest"]:
+                authorize(user, media, "write")
             media_rows.append(media)
         if not media_rows:
             raise HTTPException(status_code=400, detail="没有找到可用的图片")
@@ -507,11 +513,12 @@ def create_photo(
 ) -> dict[str, Any]:
     with db() as conn:
         media = conn.execute(
-            "SELECT * FROM media WHERE id = ? AND mime LIKE 'image/%'", (payload.media_id,)
+            _SELECT_DISPLAY_IMAGE, (payload.media_id,)
         ).fetchone()
         if not media:
             raise HTTPException(status_code=404, detail="图片不存在")
-        authorize(user, media, "write")
+        if not media["svg_display_digest"] or payload.gallery_id is None:
+            authorize(user, media, "write")
         if payload.gallery_id is not None:
             authorize(user, _gallery_row_or_404(conn, payload.gallery_id), "write")
         defaults = photo_defaults(parse_stored(media["exif"]))

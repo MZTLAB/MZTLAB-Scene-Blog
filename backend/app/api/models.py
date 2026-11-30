@@ -204,6 +204,7 @@ class PublicSettings(Model):
 
 
 class SiteInfoResponse(Model):
+    image_cdn: str = ""
     settings: PublicSettings
     categories: list[TaxonomyTerm]
     tags: list[TaxonomyTerm]

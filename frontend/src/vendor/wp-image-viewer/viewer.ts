@@ -199,6 +199,19 @@ export function mountImageViewers(root: HTMLElement) {
   for (const link of root.querySelectorAll<HTMLAnchorElement>('a[title~="image-viewer"][href]')) {
     if (link.title !== 'image-viewer' && !link.title.startsWith('image-viewer ')) continue;
     const image = link.querySelector('img');
-    if (image && /^https?:$/.test(link.protocol)) mountViewer(link, image);
+    if (!image || !/^https?:$/.test(link.protocol)) continue;
+    const ready = () => {
+      image.removeEventListener('load', ready);
+      image.removeEventListener('error', ready);
+      if (!link.hasAttribute('title')) return;
+      if (image.naturalWidth) mountViewer(link, image);
+      else link.replaceWith(document.createTextNode(image.alt));
+    }
+    if (image.complete) {
+      ready();
+    } else {
+      image.addEventListener('load', ready);
+      image.addEventListener('error', ready);
+    }
   }
 }

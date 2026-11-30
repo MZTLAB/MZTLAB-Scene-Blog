@@ -1,4 +1,5 @@
 ---
+import { draftImageUrl } from '../lib/images';
 import Icon from '../components/Icon.astro';
 
 import { getSite } from '../lib/api';
@@ -197,7 +198,7 @@ import '../styles/audio-player.css';
               title={`${user.display_name} · ${user.role_label || user.role}`}
             >
               <span class="avatar">
-                {user.avatar ? <img src={user.avatar} alt="" /> : initial(user.display_name)}
+                {user.avatar ? <img src={draftImageUrl(user.avatar)} alt="" /> : initial(user.display_name)}
               </span>
               <span class="admin-user__meta">
                 <strong>{user.display_name}</strong>
