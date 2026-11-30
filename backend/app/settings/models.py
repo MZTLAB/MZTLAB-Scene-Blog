@@ -390,8 +390,9 @@ class Settings(BaseModel):
 
         site = self.site.public()
         for field in ("logo", "favicon", "og_image"):
-            if site.get(field):
-                site[field] = display_url(site[field])
+            value = site.get(field)
+            if isinstance(value, str) and value:
+                site[field] = display_url(value)
         appearance = self.appearance.model_dump()
         if appearance.get("hero_image"):
             appearance["hero_image"] = display_url(appearance["hero_image"])

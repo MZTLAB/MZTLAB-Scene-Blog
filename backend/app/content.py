@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import quote
 
 import markdown
-from bleach.sanitizer import Cleaner
+from bleach import Cleaner
 from markdown.extensions.toc import slugify_unicode
 from pymdownx.arithmatex import (
     RE_SMART_DOLLAR_INLINE,
